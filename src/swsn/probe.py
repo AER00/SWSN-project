@@ -28,6 +28,18 @@ def load_protocol(path: str | Path = "evaluation/protocol.yaml") -> dict:
 
 def build_matcher(matcher_id: str, params: dict | None = None):
     """Instantiate a Valentine-compatible matcher by ID, importing it lazily."""
+    if matcher_id == "semantic_coma":
+        from swsn.extension.semantic import E5Encoder, SemanticComa
+
+        extension_params = dict(params or {})
+        encoder_params = {
+            key: extension_params.pop(key)
+            for key in ("model_name", "revision")
+            if key in extension_params
+        }
+        encoder = E5Encoder(**encoder_params) if extension_params.pop("encoder", True) else None
+        return SemanticComa(encoder=encoder, **extension_params)
+
     if matcher_id.startswith("normalised_coma"):
         from swsn.extension.config import COMPONENTS, CanonicalisationConfig
         from swsn.extension.matcher import NormalisedComa
