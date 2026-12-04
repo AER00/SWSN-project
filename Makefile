@@ -35,6 +35,8 @@ m5-grid:
 
 m5-summary:
 	$(PY) -m swsn.m5 summarize
+	$(PY) -m swsn.m5_report
+	$(PY) -m swsn.m5_deck
 
 # The two diagnostics that do not belong in the paired grid.
 m5-diagnostics:
