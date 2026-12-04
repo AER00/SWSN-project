@@ -1,4 +1,4 @@
-.PHONY: setup nltk data eda probe test report lint all clean m5-grid m5-summary
+.PHONY: setup nltk data eda probe test report lint all clean m5-grid m5-summary m5-diagnostics
 
 PY := uv run python
 OFFLINE ?= 0
@@ -35,6 +35,13 @@ m5-grid:
 
 m5-summary:
 	$(PY) -m swsn.m5 summarize
+
+# The two diagnostics that do not belong in the paired grid.
+m5-diagnostics:
+	$(PY) -m swsn.l4audit
+	$(PY) -m swsn.distribution_repro
+	uv run --extra embedding python -m swsn.translation
+	uv run --extra embedding python -m swsn.semantic_case
 
 # G1-G5 gate over datasets that have data and a transcribed schema (C-doc only) -> evaluation/triage.json
 triage:
