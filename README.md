@@ -18,6 +18,22 @@ This is our SWSN 2026/27 course project. We use [Olist](https://www.kaggle.com/d
 - [Matcher comparison](reports/figures/m4_recovery.svg) and [numeric normalisation ablation](reports/figures/m4_numeric_ablation.svg)
 - [Implementation](src/swsn/extension), [benchmark results](evaluation/m4), and [M4 Kanban tasks](https://github.com/AER00/SWSN-project/milestone/2)
 
+## Milestone 5 submission
+
+- [Report draft (PDF)](reports/milestone5-report.pdf) and its [editable source](reports/milestone5-report.html).
+- [Presentation](reports/Valentine_M5_deck.pptx).
+- [Repeated-seed benchmark and Portuguese–English retrieval](docs/m5.md) explains the ten-seed design, the paired comparison rules, and the translation experiment.
+- [M5 protocol](evaluation/m5/protocol.yaml) was declared before the runs.
+- [Summary tables](evaluation/m5) — matcher means, strata, paired differences, secondary metrics, and the L4 audit.
+- [Repeated-seed recovery](reports/figures/m5_recovery.svg) and [per-pair ablation](reports/figures/m5_ablation_pairs.svg).
+
+```bash
+uv run python -m swsn.m5 grid        # ten seeds, resumable
+uv run python -m swsn.m5 summarize   # summary CSVs
+uv run python -m swsn.m5_report      # figures
+uv run --extra embedding python -m swsn.translation   # 71-label retrieval
+```
+
 ## Run the notebooks
 
 Install [uv](https://docs.astral.sh/uv/) and Make, then run these commands from the repository root. The setup uses Python 3.13 and fetches the language data that Valentine needs. The Valentine notebook uses Olist, while the kagglehub notebook downloads a small public dataset and checks it against the version and checksum in our registry.

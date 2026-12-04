@@ -48,6 +48,14 @@ a working list, not a finished reference section.
     — the vocabulary the method section is written in (schema-level vs instance-level,
     element-level vs structure-level). Cite it where the matcher design is described.
 
+## Multilingual representation — added in M5 (frames the retrieval experiment)
+
+13. L. Wang, N. Yang, X. Huang, L. Yang, R. Majumder, F. Wei. *Multilingual E5 Text
+    Embeddings: A Technical Report.* arXiv:2402.05672, 2024.
+    DOI: 10.48550/arXiv.2402.05672 — the encoder behind the Portuguese–English
+    category experiment. Model revision pinned to
+    `614241f622f53c4eeff9890bdc4f31cfecc418b3`.
+
 ## Evaluation and robustness — added in M2 (frames the corruption ladder)
 
 11. D. Hendrycks, T. Dietterich. *Benchmarking Neural Network Robustness to Common
