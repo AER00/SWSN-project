@@ -22,6 +22,7 @@ Design decisions that matter:
 from __future__ import annotations
 
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -29,7 +30,7 @@ import pandas as pd
 from .corrupt import Corrupted, apply_level, load_ladder
 from .pairdiag import annotate_quadrants, column_pairs
 from .probe import as_pairs, build_matcher, precision_recall_f1, recovery_at_k, run_matcher
-from .sampling import sample_pair
+from .sampling import sample_by_key, sample_pair
 from .schema_doc import (
     Correspondence,
     documented_correspondences,
@@ -56,6 +57,14 @@ class PairRun:
     trap_hits: int = 0
     n_predicted: int = 0
     n_target_columns: int = 0
+    n_rows_a: int = 0
+    n_rows_b: int = 0
+    n_traps: int = 0
+    n_column_pairs: int = 0
+    n_gt_ambiguous: int = 0
+    n_gt_collapsed: int = 0
+    n_traps_ambiguous: int = 0
+    sampling: str = ""
     runtime_s: float = 0.0
     status: str = "ok"
     error: str = ""
@@ -79,6 +88,14 @@ class PairRun:
             "n_predicted": self.n_predicted,
             "n_target_columns": self.n_target_columns,
             "chance_at_1": 1.0 / self.n_target_columns if self.n_target_columns else None,
+            "n_rows_a": self.n_rows_a,
+            "n_rows_b": self.n_rows_b,
+            "n_traps": self.n_traps,
+            "n_column_pairs": self.n_column_pairs,
+            "n_gt_ambiguous": self.n_gt_ambiguous,
+            "n_gt_collapsed": self.n_gt_collapsed,
+            "n_traps_ambiguous": self.n_traps_ambiguous,
+            "sampling": self.sampling,
             "runtime_s": self.runtime_s,
             "status": self.status,
             "error": self.error,
@@ -125,6 +142,44 @@ def _recovery_by_stratum(
     }
 
 
+def _prediction_rows(
+    predicted: list[tuple[str, str, float]],
+    gt: list[tuple[str, str, str]],
+    trap_set: set[tuple[str, str]],
+    run: PairRun,
+    ambiguous_sources: set[str] | None = None,
+) -> list[dict]:
+    """One row per scored pair, with its rank within its source column."""
+    stratum = {(a, b): s for a, b, s in gt}
+    ambiguous_sources = ambiguous_sources or set()
+    by_source: dict[str, list[tuple[str, float]]] = {}
+    for a, b, score in predicted:
+        by_source.setdefault(a, []).append((b, score))
+    rows = []
+    for source, items in by_source.items():
+        items.sort(key=lambda item: item[1], reverse=True)
+        for rank, (target, score) in enumerate(items, start=1):
+            rows.append({
+                "dataset": run.dataset,
+                "table_a": run.table_a,
+                "table_b": run.table_b,
+                "level": run.level,
+                "matcher": run.matcher,
+                "mode": run.mode,
+                "source_column": source,
+                "target_column": target,
+                "score": score,
+                "rank": rank,
+                "is_ground_truth": (source, target) in stratum,
+                "stratum": stratum.get((source, target)),
+                "is_trap": (source, target) in trap_set,
+                # duplicate_header can give two originals the same name; the pair can no
+                # longer be attributed to one of them by name alone.
+                "source_ambiguous": source in ambiguous_sources,
+            })
+    return rows
+
+
 def run_pair(
     dataset_id: str,
     table_a: str,
@@ -139,8 +194,26 @@ def run_pair(
     ladder: dict | None = None,
     cumulative: bool = False,
     matcher_params: dict[str, dict] | None = None,
+    collect_predictions: list[dict] | None = None,
+    independent_sampling: bool = False,
+    warmup: bool = True,
 ) -> pd.DataFrame:
-    """Run the full grid for one documented table pair and return tidy results."""
+    """Run the full grid for one documented table pair and return tidy results.
+
+    ``collect_predictions``, when given, is extended with one row per scored column pair
+    per run (source, target, score, rank, and whether it is a documented correspondence or
+    a trap). Ranked output is needed for MRR and the precision/recall at a fixed cut; the
+    aggregate table in ``PairRun`` deliberately keeps only the headline numbers.
+
+    ``independent_sampling`` is for a split control (``p_split``): both sides are sampled
+    on their own key values, so the two samples are disjoint but both non-empty. Filtering
+    B to A's keys — the default — is right for a foreign-key pair and wrong here, where it
+    leaves B with zero rows.
+
+    ``warmup`` runs each matcher once on the clean pair before any timing starts. COMA's
+    first call in a fresh environment downloads ~52 MB of NLTK data; timing that call
+    would misreport the matcher's cost by two orders of magnitude.
+    """
     ladder = ladder if ladder is not None else load_ladder()
     correspondences = documented_correspondences(schema)
     traps = negative_correspondences(schema)
@@ -150,13 +223,32 @@ def run_pair(
         return pd.DataFrame()
 
     df_a_full, df_b_full = tables[table_a], tables[table_b]
-    if join_key:
+    if join_key and independent_sampling:
+        df_a_full = sample_by_key(df_a_full, join_key[0], max_rows=max_rows, seed=seed)
+        df_b_full = sample_by_key(df_b_full, join_key[1], max_rows=max_rows, seed=seed)
+        sampling = "independent_keys"
+    elif join_key:
         df_a_full, df_b_full = sample_pair(
             df_a_full, df_b_full, join_key[0], join_key[1], max_rows=max_rows, seed=seed
         )
+        sampling = "join_key"
     else:
+        # A pair without a documented join key has no shared key to sample on, so the
+        # first rows are used. That slice is fixed: changing the seed does not move it,
+        # and the results table says so through `sampling`.
         df_a_full = df_a_full.head(max_rows).reset_index(drop=True)
         df_b_full = df_b_full.head(max_rows).reset_index(drop=True)
+        sampling = "head"
+
+    if warmup:
+        # Excluded from every reported runtime. Errors are ignored here; the timed run
+        # records them as results.
+        for matcher_id in matcher_ids:
+            try:
+                warm = build_matcher(matcher_id, (matcher_params or {}).get(matcher_id))
+                run_matcher([df_b_full, df_a_full], warm, [table_b, table_a])
+            except Exception:  # noqa: BLE001 - a failed warm-up is not a result
+                pass
 
     runs: list[PairRun] = []
     for level in levels:
@@ -169,6 +261,20 @@ def run_pair(
             for col_a, col_b, stratum in gt
         ]
         gt_set = {(a, b) for a, b, _ in gt_remapped}
+        # A duplicated header means two originals now share one name. Count the affected
+        # ground-truth and trap pairs, and how many duplicate pairs collapse, instead of
+        # letting `len(set)` quietly shrink the denominator.
+        final_names = Counter(corrupted.remap_column(str(c)) for c in df_a_full.columns)
+        ambiguous = {name for name, count in final_names.items() if count > 1}
+        n_gt_ambiguous = sum(
+            1 for col_a, _, _ in gt_remapped if col_a in ambiguous
+        )
+        trap_remapped = {
+            (corrupted.remap_column(col_a), col_b) for col_a, col_b in trap_set
+        }
+        n_traps_ambiguous = sum(
+            1 for col_a, _ in trap_remapped if col_a in ambiguous
+        )
 
         for matcher_id in matcher_ids:
             run = PairRun(
@@ -185,6 +291,14 @@ def run_pair(
             # recovery@k ranks, for each (corrupted) A column, the candidate columns of B, so
             # B's column count decides whether recovery@k is informative at all (see below).
             run.n_target_columns = len(df_b_full.columns)
+            run.n_rows_a = len(df_a)
+            run.n_rows_b = len(df_b_full)
+            run.n_traps = len(trap_remapped)
+            run.n_column_pairs = len(df_a.columns) * len(df_b_full.columns)
+            run.n_gt_ambiguous = n_gt_ambiguous
+            run.n_gt_collapsed = len(gt_remapped) - len(gt_set)
+            run.n_traps_ambiguous = n_traps_ambiguous
+            run.sampling = sampling
             start = time.perf_counter()
             try:
                 matcher = build_matcher(matcher_id, (matcher_params or {}).get(matcher_id))
@@ -199,7 +313,11 @@ def run_pair(
                 run.precision = scored["precision"]
                 run.recall = scored["recall"]
                 run.f1 = scored["f1"]
-                run.trap_hits = len({(a, b) for a, b, _ in predicted} & trap_set)
+                run.trap_hits = len({(a, b) for a, b, _ in predicted} & trap_remapped)
+                if collect_predictions is not None:
+                    collect_predictions.extend(_prediction_rows(
+                        predicted, gt_remapped, trap_remapped, run, ambiguous,
+                    ))
             except Exception as exc:  # noqa: BLE001 - a matcher crash is a result
                 run.status = "error"
                 run.error = f"{type(exc).__name__}: {exc}"[:300]

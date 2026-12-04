@@ -1,0 +1,201 @@
+# M5 evaluation protocol.
+#
+# Declared before any M5 result was inspected (2026-11-23). It extends the frozen M2/M4
+# design (evaluation/protocol.yaml) rather than editing it: the M4 results stay attached
+# to the design that produced them. Everything below that could move a headline number —
+# the matcher grid, the seeds, the averaging rules, the exclusions — is fixed here.
+#
+# status: provisional, exactly like the inherited v1. The difference between "provisional"
+# and "frozen" is that a frozen protocol cannot be changed after results are known; an M5
+# change requires a new version file and a note in the report.
+
+version: 1
+status: provisional
+declared_on: 2026-11-23
+owner: "Ashley Jurga (infrastructure)"
+inherits: ../protocol.yaml
+
+# ---------------------------------------------------------------------------------
+# Seeds. The same value drives row sampling, corruption, and distinct-value sampling.
+# Using different seeds for those stages would turn the instance signal into a
+# measurement of the seed rather than the matcher.
+# ---------------------------------------------------------------------------------
+seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+seed_stages:
+  row_sampling: protocol seed
+  corruption: protocol seed
+  distinct_value_sampling: protocol seed
+  # run_benchmark passes --seed to all three; the M4 runner read the distinct-value seed
+  # from sampling.sample_seed instead, which is why M5 uses one explicit value.
+
+sampling:
+  mode: join_aware
+  max_rows_per_table: 5000
+  distinct_values_for_similarity: 1000
+  # Two pairs have no documented join key (olist_products__translation and
+  # olist_customers__sellers). They use a fixed head slice; results record sampling=head.
+
+# ---------------------------------------------------------------------------------
+# Table pairs — the same twelve as M4. C-nat pairs are excluded: no annotated schema.
+# ---------------------------------------------------------------------------------
+pairs:
+  - olist_orders__payments
+  - olist_orders__items
+  - olist_items__products
+  - olist_items__sellers
+  - olist_orders__customers
+  - olist_products__translation
+  - olist_customers__geolocation
+  - olist_customers__sellers
+  - instacart_orders__prior
+  - instacart_products__aisles
+  - instacart_products__departments
+  - instacart_prior__train
+
+sets:
+  c_doc: [olist, instacart]
+  c_syn:
+    levels: [L0, L1, L2, L3, L4]
+    sidedness: one
+    source_sets: [olist, instacart]
+
+modes: [attribution, cumulative]
+# attribution: each level's operators on the original frame (which dimension breaks which
+#              signal). cumulative: level n applies levels 0..n in order (the decay curve).
+# The two are not interchangeable; every table and figure names its mode.
+
+# ---------------------------------------------------------------------------------
+# Matchers. Eight configurations, compared on identical sampled and corrupted tables.
+# ---------------------------------------------------------------------------------
+matchers:
+  # The first two carry a class path because the runner resolves the declared baselines
+  # through it; the six NormalisedComa configurations are internal ids.
+  - id: coma
+    class: valentine.algorithms.Coma
+    params: { use_instances: true }
+  - id: jaccard
+    class: valentine.algorithms.JaccardDistanceMatcher
+    params: {}
+  - id: normalised_coma
+    params: {}
+  - id: normalised_coma_without_case_and_punctuation
+    params: {}
+  - id: normalised_coma_without_dates
+    params: {}
+  - id: normalised_coma_without_numbers_and_units
+    params: {}
+  - id: normalised_coma_without_sentinels_and_nulls
+    params: {}
+  - id: normalised_coma_no_cleanup
+    params: {}
+    note: >
+      the off-everything reference: same name score, Jaccard scorer, 50/50 weights,
+      1,000-distinct-value cap and median-positive candidate filter as normalised_coma,
+      with all four cleanup switches disabled
+
+extension_ablation:
+  switch_off_one_at_a_time:
+    - case_and_punctuation
+    - dates
+    - numbers_and_units
+    - sentinels_and_nulls
+  all_off_variant: normalised_coma_no_cleanup
+  compare_against: [valentine.Coma, valentine.JaccardDistanceMatcher]
+
+# Grid size: 10 seeds x 12 pairs x 5 levels x 8 matchers x 2 modes = 9,600 run records,
+# failures included. DistributionBased stays out of the paired grid: it fails on
+# non-numeric cluster names in this environment (docs/findings.md) and is reproduced
+# separately so the failure is reported, not silently excluded.
+
+# ---------------------------------------------------------------------------------
+# Metrics and reporting.
+# ---------------------------------------------------------------------------------
+metrics:
+  - precision
+  - recall
+  - f1
+  - precision_top_10_percent
+  - mean_reciprocal_rank
+  - recall_at_size_of_ground_truth
+metric_definitions:
+  precision_top_10_percent: >
+    share of the run's highest-scoring ceil(0.10 x n_scored) pairs that are documented
+    correspondences
+  mean_reciprocal_rank: >
+    mean over documented correspondences of 1/rank of the correct target within its
+    source column; a correspondence the matcher never proposed contributes 0
+  recall_at_size_of_ground_truth: >
+    share of documented correspondences present in the run's top n_gt pairs by score
+ranked_output: saved per seed as predictions_<mode>.csv (source, target, score, rank,
+  ground-truth and trap flags); the headline Recovery@k is kept as the summary metric
+headline:
+  metric: recovery_at_k
+  recovery_k: [1, 3]
+  primary_comparison: cumulative L2 Recovery@1
+
+averaging:
+  # Both rules are reported side by side; neither replaces the other.
+  pair_weighted: every table pair counts once, regardless of how many matches it has
+  correspondence_weighted: every documented correspondence counts once
+  comparisons:
+    - [normalised_coma, coma]
+    - [normalised_coma, jaccard]
+    - [normalised_coma, normalised_coma_no_cleanup]
+    - [normalised_coma, normalised_coma_without_case_and_punctuation]
+    - [normalised_coma, normalised_coma_without_dates]
+    - [normalised_coma, normalised_coma_without_numbers_and_units]
+    - [normalised_coma, normalised_coma_without_sentinels_and_nulls]
+  paired_difference:
+    unit: seed
+    common: only pairs that succeeded under both matchers in the same seed and mode
+    report: [mean, observed seed range, positive_zero_negative counts]
+  sensitivity: [without_instacart_products__aisles]
+
+strata:
+  S1: "documented key, near-identical column name"
+  S2: "same concept, materially different name (rename, abbreviation, translation)"
+  S3: "same concept, different format / unit / grain"
+  S4: "trap — similar name or type, different meaning; a negative"
+
+tie_handling:
+  ranking: score descending; ties keep the matcher's output order (stable sort)
+  flags:
+    recovery_at_1: flagged when n_target_columns <= 1
+    recovery_at_3: flagged when n_target_columns <= 3
+  reason: >
+    a k larger than the target column count makes the metric 1.0 by construction, so
+    each k is flagged separately; a Recovery@3 flag must not exclude a Recovery@1 value.
+
+reporting:
+  granularity: [table_pair, stratum, matcher, seed]
+  runtime_warm_up_excluded: true
+  aggregate_f1: allowed_only_with_strata
+  report_per_stratum_counts: true
+  report_sample_sizes: true
+  report_destroyed_gt_pairs_per_level: true
+  report_missing_runs: true
+  empty_stratum: unavailable
+
+exclusions:
+  - distribution_based: solver/variable-parsing failures, reproduced separately
+  - c_nat_pairs: no annotated schema yet
+
+# ---------------------------------------------------------------------------------
+# Secondary experiments.
+# ---------------------------------------------------------------------------------
+translation:
+  dataset_file: product_category_name_translation.csv
+  labels: 71
+  model: intfloat/multilingual-e5-small
+  revision: pinned at first successful download
+  prefix: "query: "
+  baselines: [exact_normalised_equality, rapidfuzz_fuzz_ratio]
+  metrics: [top1_out_of_71, recall_at_3, mean_reciprocal_rank]
+  tie_handling: English label in lexical order; ties counted and reported
+  column_followup:
+    trigger: E5 top-1 beats both lexical baselines
+    scoring: >
+      mean of the two directional best-match averages over distinct values, clipped to
+      [0, 1], empty set -> 0; combined with Jaccard through max(); name score, 50/50
+      blend and median-positive filter unchanged
+    target_columns: two (PT join key and EN category), Recovery@2 measures inclusion

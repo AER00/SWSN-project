@@ -20,6 +20,12 @@ skipped and counted, not silently dropped.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
+import json
+import platform
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -32,6 +38,8 @@ from .tables import load_table
 
 DEFAULT_OUT = Path("evaluation")
 EXTENSION_OUT = DEFAULT_OUT / "m4"
+LADDER = Path("corruption/ladder.yaml")
+MANIFEST_PACKAGES = ("valentine", "pandas", "rapidfuzz", "pyyaml")
 
 
 def _schema_for(dataset_id: str, schema_dir: Path) -> dict | None:
@@ -39,19 +47,78 @@ def _schema_for(dataset_id: str, schema_dir: Path) -> dict | None:
     return load_schema(path) if path.exists() else None
 
 
-def _extension_matchers(protocol: dict) -> list[dict]:
+def _extension_matchers(protocol: dict, seed: int | None = None) -> list[dict]:
+    """Baselines, the full extension, the four leave-one-out variants, and (if declared)
+    the all-cleanup-disabled variant.
+
+    ``seed`` overrides the protocol seed for *every* stage of the run — row sampling,
+    corruption, and distinct-value sampling. They have to agree: sampling a different
+    1,000 distinct values than the ones the corruption saw would make the instance signal
+    measure the seed rather than the matcher.
+    """
     ablation = protocol["extension_ablation"]
-    by_class = {entry["class"].rsplit(".", 1)[-1]: entry for entry in protocol["matchers"]}
+    by_class = {
+        entry["class"].rsplit(".", 1)[-1]: entry
+        for entry in protocol["matchers"]
+        if entry.get("class")
+    }
     baselines = [by_class[name.rsplit(".", 1)[-1]] for name in ablation["compare_against"]]
     sampling = protocol.get("sampling") or {}
     params = {
         "max_distinct_values": int(sampling.get("distinct_values_for_similarity", 1000)),
-        "seed": int(sampling.get("sample_seed", protocol.get("seed", 42))),
+        "seed": int(seed if seed is not None else sampling.get("sample_seed", protocol.get("seed", 42))),
     }
     variants = ["normalised_coma"] + [
         f"normalised_coma_without_{component}" for component in ablation["switch_off_one_at_a_time"]
     ]
+    if ablation.get("all_off_variant"):
+        variants.append(ablation["all_off_variant"])
     return baselines + [{"id": variant, "params": params} for variant in variants]
+
+
+def _sha256(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _manifest(
+    protocol_path: Path,
+    registry_path: Path,
+    out_dir: Path,
+    seed: int,
+    modes: list[str],
+) -> dict:
+    """Everything needed to say what was run: commands, versions, checksums, seeds."""
+    registry = load_registry(registry_path)
+    checksums = {
+        ds.id: {"version": ds.version, "files": ds.sha256}
+        for ds in registry.datasets.values()
+        if ds.admitted
+    }
+    versions = {}
+    for package in MANIFEST_PACKAGES:
+        try:
+            versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            versions[package] = None
+    return {
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "command": [sys.executable, *sys.argv],
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "seed": seed,
+        "modes": modes,
+        "protocol_version": (load_protocol(protocol_path).get("version")),
+        "outputs": sorted(p.name for p in out_dir.glob("*.csv")),
+        "inputs_sha256": {
+            "protocol": _sha256(protocol_path),
+            "registry": _sha256(registry_path),
+            "ladder": _sha256(LADDER),
+        },
+        "packages": versions,
+        "datasets": checksums,
+    }
 
 
 def run(
@@ -60,26 +127,34 @@ def run(
     schema_dir: Path = SCHEMA_DIR,
     modes: list[str] | None = None,
     datasets: list[str] | None = None,
+    pairs: list[str] | None = None,
     out_dir: Path | None = None,
     extension: bool = False,
+    seed: int | None = None,
+    save_predictions: bool = False,
 ) -> dict[str, pd.DataFrame]:
     protocol = load_protocol(protocol_path)
     registry = load_registry(registry_path)
 
-    entries = _extension_matchers(protocol) if extension else (protocol.get("matchers") or [])
+    seed = int(seed if seed is not None else protocol.get("seed", 42))
+    entries = (
+        _extension_matchers(protocol, seed) if extension else (protocol.get("matchers") or [])
+    )
     matchers = [entry["id"] for entry in entries]
     matcher_params = {entry["id"]: (entry.get("params") or {}) for entry in entries}
     levels = list((protocol.get("sets", {}).get("c_syn", {}) or {}).get("levels") or [])
-    seed = int(protocol.get("seed", 42))
     max_rows = int((protocol.get("sampling") or {}).get("max_rows_per_table", 5000))
     modes = modes or ["attribution", "cumulative"]
     if out_dir is None:
         out_dir = EXTENSION_OUT if extension else DEFAULT_OUT
 
     results: dict[str, pd.DataFrame] = {}
+    predictions: dict[str, list[dict]] = {mode: [] for mode in modes}
     skipped: list[str] = []
 
     for pair in registry.pairs:
+        if pairs and pair.id not in pairs:
+            continue
         if datasets and pair.a.dataset not in datasets and pair.b.dataset not in datasets:
             continue
         schema = _schema_for(pair.a.dataset, schema_dir)
@@ -97,6 +172,7 @@ def run(
             continue
 
         for mode in modes:
+            before = len(predictions[mode])
             frame = run_pair(
                 dataset_id=pair.a.dataset,
                 table_a=pair.a.table,
@@ -110,11 +186,20 @@ def run(
                 join_key=pair.join_key,
                 cumulative=(mode == "cumulative"),
                 matcher_params=matcher_params,
+                collect_predictions=predictions[mode] if save_predictions else None,
+                # p_split is the one pair type whose two sides are meant to be disjoint:
+                # sampling B to A's keys would empty it instead of leaving zero overlap.
+                independent_sampling=pair.pair_type.value == "p_split",
             )
+            if save_predictions:
+                for row in predictions[mode][before:]:
+                    row["pair_id"] = pair.id
+                    row["seed"] = seed
             if frame.empty:
                 continue
             frame["pair_id"] = pair.id
             frame["pair_type"] = pair.pair_type.value
+            frame["seed"] = seed
             results.setdefault(mode, pd.DataFrame())
             results[mode] = pd.concat([results[mode], frame], ignore_index=True)
 
@@ -125,6 +210,14 @@ def run(
         path = out_dir / f"results_{mode}.csv"
         frame.to_csv(path, index=False)
         print(f"[out ] {path}  ({len(frame)} runs, {int((frame.status != 'ok').sum())} errors)")
+        if save_predictions:
+            pred_path = out_dir / f"predictions_{mode}.csv"
+            pd.DataFrame(predictions[mode]).to_csv(pred_path, index=False)
+            print(f"[out ] {pred_path}  ({len(predictions[mode])} scored pairs)")
+
+    manifest = _manifest(protocol_path, registry_path, out_dir, seed, list(results))
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(f"[out ] {out_dir / 'manifest.json'}")
 
     if skipped:
         print("\n[skip] pairs without ground truth or data:")
@@ -149,8 +242,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--schema-dir", type=Path, default=SCHEMA_DIR)
     parser.add_argument("--modes", nargs="*", default=["attribution", "cumulative"])
     parser.add_argument("--datasets", nargs="*", help="restrict to these dataset ids")
+    parser.add_argument("--pairs", nargs="*", help="restrict to these pair ids")
     parser.add_argument("--extension", action="store_true", help="run M4 baselines and ablations")
+    parser.add_argument(
+        "--seed", type=int, help="override the protocol seed for sampling and corruption"
+    )
     parser.add_argument("--out", type=Path, help="output directory (evaluation/m4 for --extension)")
+    parser.add_argument(
+        "--predictions", action="store_true", help="also save ranked predictions per run"
+    )
     args = parser.parse_args(argv)
 
     results = run(
@@ -159,8 +259,11 @@ def main(argv: list[str] | None = None) -> int:
         schema_dir=args.schema_dir,
         modes=args.modes,
         datasets=args.datasets,
+        pairs=args.pairs,
         out_dir=args.out,
         extension=args.extension,
+        seed=args.seed,
+        save_predictions=args.predictions,
     )
     for mode, frame in results.items():
         print(f"\n=== {mode}: recovery@1 by level ===")

@@ -28,13 +28,17 @@ def load_protocol(path: str | Path = "evaluation/protocol.yaml") -> dict:
 
 def build_matcher(matcher_id: str, params: dict | None = None):
     """Instantiate a Valentine-compatible matcher by ID, importing it lazily."""
-    if matcher_id == "normalised_coma" or matcher_id.startswith("normalised_coma_without_"):
-        from swsn.extension.config import CanonicalisationConfig
+    if matcher_id.startswith("normalised_coma"):
+        from swsn.extension.config import COMPONENTS, CanonicalisationConfig
         from swsn.extension.matcher import NormalisedComa
 
         extension_params = dict(params or {})
         config = CanonicalisationConfig.from_dict(extension_params.pop("config", None))
-        if matcher_id != "normalised_coma":
+        if matcher_id == "normalised_coma_no_cleanup":
+            # The M5 off-everything reference: same name score, Jaccard scorer, weights,
+            # distinct-value cap and candidate filter, none of the cleanup rules.
+            config = CanonicalisationConfig.from_dict(dict.fromkeys(COMPONENTS, False))
+        elif matcher_id != "normalised_coma":
             component = matcher_id.removeprefix("normalised_coma_without_")
             config = config.without(component)
         return NormalisedComa(config=config, **extension_params)

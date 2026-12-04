@@ -1,4 +1,4 @@
-.PHONY: setup nltk data eda probe test report lint all clean
+.PHONY: setup nltk data eda probe test report lint all clean m5-grid m5-summary
 
 PY := uv run python
 OFFLINE ?= 0
@@ -28,6 +28,13 @@ bench:
 
 figures: bench
 	$(PY) -m swsn.figures
+
+# M5: ten seeds, eight matcher configurations, two ladder modes, resumable per seed.
+m5-grid:
+	$(PY) -m swsn.m5 grid
+
+m5-summary:
+	$(PY) -m swsn.m5 summarize
 
 # G1-G5 gate over datasets that have data and a transcribed schema (C-doc only) -> evaluation/triage.json
 triage:
