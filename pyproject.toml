@@ -27,7 +27,15 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.0",
+    "python-pptx>=1.0.2",
     "ruff>=0.6",
+]
+
+# Optional: only the M5 Portuguese–English retrieval experiment needs the embedding stack.
+# Keep it out of the base install so the benchmark runs without torch.
+[project.optional-dependencies]
+embedding = [
+    "sentence-transformers>=3.0",
 ]
 
 [build-system]
