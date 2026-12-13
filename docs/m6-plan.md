@@ -2,6 +2,8 @@
 
 **Milestone due 18 January 2027.** Target **11 January 2027** for early submission and **8 January** for rehearsal. Dates use Europe/Warsaw. Ashley confirms the course submission time, channel, required file formats and defence slot before the team commits to a presentation length. If the submission channel opens after 11 January, lock the reviewed package on that date and submit when it opens. The [M6 milestone](https://github.com/AER00/SWSN-project/milestone/4) lists the issues, and the [Kanban board](https://github.com/users/AER00/projects/2/views/1) tracks their owners, dates and status.
 
+The [M6 evidence record](m6-status.md) tracks the rerun, corrections, review candidate and outstanding acceptance gates.
+
 ## 1. Start from the submitted M5 evidence
 
 The incoming bundle is the exact M5 commit and protocol hash, tracked summary and diagnostic outputs, PDF and editable report, figures, deck and submission receipt. Ashley brings this from [M5 submission and handoff](https://github.com/AER00/SWSN-project/issues/38). Reconcile the bundle with the [M5 finish plan](M5-finish-plan.md) and the [M5 status and handoff](m5-status.md) before treating any planned task as completed.
@@ -68,7 +70,7 @@ uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" summarize
 ### By 28 December · Final report · Paweł · [#23](https://github.com/AER00/SWSN-project/issues/23)
 
 - Write the final narrative around the problem, method, evaluation design, findings and limitations. Describe how data and correspondences were selected, how corruption and matching work, and why alternative averaging choices can change the interpretation.
-- Report v2 results with their actual eligibility and counts. Keep fixed benchmark evidence, per-dataset variability, ablations, negative controls and any optional exploration distinguishable. Use language consistent with the admitted datasets and measured effect.
+- Report v3 results with their actual eligibility and counts. Keep fixed benchmark evidence, per-dataset variability, ablations, negative controls and any optional exploration distinguishable. Use language consistent with the admitted datasets and measured effect.
 - Recheck each citation against the source information already collected or the published paper. Verify figures and captions, DOI or publisher links, method names and all cross-references. Include data provenance, versioned protocol and clean reproduction instructions.
 - Have Laskowski audit metrics, Górniak audit figures and limitations, and Ashley review scope, readability and course requirements. Regenerate the final PDF from the reviewed editable source. Check page breaks, links, fonts and superseded dates. Record any feedback postponed and why.
 

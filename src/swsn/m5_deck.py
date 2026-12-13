@@ -200,7 +200,12 @@ def _table_slide(slide, prs, entry) -> None:
                  size=13, color=MUTED)
 
 
-def build(out: Path = OUT, results: Path = RESULTS) -> Path:
+def build(
+    out: Path = OUT,
+    results: Path = RESULTS,
+    *,
+    slides: list[dict] | None = None,
+) -> Path:
     runs = pd.read_csv(results / "all_runs.csv")
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -212,7 +217,7 @@ def build(out: Path = OUT, results: Path = RESULTS) -> Path:
             "recovery": recovery_figure(runs, Path(tmp) / "recovery.png"),
             "ablation": ablation_pairs_figure(runs, Path(tmp) / "ablation.png"),
         }
-        for entry in SLIDES:
+        for entry in SLIDES if slides is None else slides:
             slide = prs.slides.add_slide(blank)
             if entry.get("style") == "title":
                 _background(slide, prs)
@@ -237,6 +242,8 @@ def build(out: Path = OUT, results: Path = RESULTS) -> Path:
                 _table_slide(slide, prs, entry)
             else:
                 _bullet_slide(slide, prs, entry)
+            if entry.get("speaker_notes"):
+                slide.notes_slide.notes_text_frame.text = entry["speaker_notes"]
 
     out.parent.mkdir(parents=True, exist_ok=True)
     prs.save(out)

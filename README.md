@@ -4,6 +4,12 @@ We’re testing how well [Valentine](https://delftdata.github.io/valentine/) fin
 
 This is our SWSN 2026/27 course project. We use [Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) and [Instacart](https://www.kaggle.com/datasets/psparks/instacart-market-basket-analysis) because their documentation gives us known column relationships to check our matches against.
 
+## Milestone 6 release candidate
+
+- [Final report PDF](reports/m6/report.pdf) and [editable source](reports/m6/report.html)
+- [Defence PowerPoint](reports/m6/deck.pptx) with speaker notes and [offline slide PDF](reports/m6/deck.pdf)
+- [Rerun evidence, claim index and reproduction commands](docs/m6-status.md) and [defence kit](docs/m6-defence.md)
+
 ## Milestone 3 submission
 
 - [Tools and method choices](docs/tools.md) explains what we used and why we started with COMA.
