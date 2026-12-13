@@ -48,12 +48,15 @@ def test_every_m5_matcher_builds_and_the_all_off_variant_disables_every_switch()
         "case_and_punctuation", "dates", "numbers_and_units", "sentinels_and_nulls",
     }
     assert bare.config.enabled() == ()
-    # Everything except the cleanup switches must match, or the eighth cell measures more
-    # than the cleanup rules.
-    assert bare.max_distinct_values == full.max_distinct_values
-    assert bare.schema_weight == full.schema_weight
-    assert bare.instance_weight == full.instance_weight
-    assert bare.seed == full.seed
+    # Protocol v3: the all-off control is the COMA-parity control. It takes Valentine
+    # COMA's scorer and selection, not NormalisedComa's, so its settings must be the ones
+    # the protocol runs COMA with (output parity is in tests/test_coma_parity.py).
+    from swsn.extension.coma_parity import CanonicalComa
+
+    assert isinstance(bare, CanonicalComa)
+    coma = next(entry for entry in protocol["matchers"] if entry["id"] == "coma")
+    assert coma["params"] == {"use_instances": True}
+    assert (bare.max_n, bare.delta, bare.threshold, bare.instance_weight) == (0, 0.15, 0.0, 1.0)
 
 
 def test_seed_override_reaches_the_distinct_value_stage():
@@ -251,3 +254,34 @@ def test_run_records_seed_stage_and_count_fields():
     assert row["n_rows_a"] == 20 and row["n_rows_b"] == 20
     assert row["n_traps"] == 1
     assert row["n_column_pairs"] == 4
+
+
+def test_headline_evidence_cites_a_source_row_for_each_number():
+    from swsn.m5 import headline_evidence
+
+    summary = pd.DataFrame([{"mode": "cumulative", "level": "L2", "matcher": "coma",
+                             "seeds": 10, "pairs": 12, "mean": 0.49, "min": 0.3, "max": 0.6}])
+    paired = pd.DataFrame([{
+        "mode": "cumulative", "level": "L2", "treatment": "normalised_coma", "control": "coma",
+        "seeds": 10, "mean": 0.006, "min": -0.2, "max": 0.2, "n_positive": 6, "n_zero": 0,
+        "n_negative": 4, "correspondence_weighted_mean": -0.09, "mean_pairs": 12.0,
+        "mean_correspondences": 18.0,
+    }])
+    strata = pd.DataFrame([
+        {"mode": "cumulative", "level": "L2", "matcher": "coma", "stratum": "S1",
+         "available": True, "n_gt": 11.0, "recovery": 0.47},
+        {"mode": "cumulative", "level": "L2", "matcher": "coma", "stratum": "S3",
+         "available": False, "n_gt": 0, "recovery": None},
+    ])
+    parity = pd.DataFrame({"parity": [True, True], "n_predictions": [3, 4]})
+
+    evidence = headline_evidence(summary, paired, strata, parity)
+
+    assert set(evidence["source"]) == {
+        "summary_by_matcher.csv", "paired_differences.csv", "strata.csv",
+        "coma_parity_check.csv",
+    }
+    assert evidence["selector"].notna().all() and evidence["denominator"].notna().all()
+    unavailable = evidence[evidence["claim"].str.endswith("S3")].iloc[0]
+    assert unavailable["value"] is None and unavailable["denominator"] == "unavailable"
+    assert evidence.iloc[-1]["value"] == "2/2"

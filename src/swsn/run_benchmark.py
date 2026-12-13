@@ -24,6 +24,7 @@ import hashlib
 import importlib.metadata
 import json
 import platform
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -71,15 +72,38 @@ def _extension_matchers(protocol: dict, seed: int | None = None) -> list[dict]:
     variants = ["normalised_coma"] + [
         f"normalised_coma_without_{component}" for component in ablation["switch_off_one_at_a_time"]
     ]
-    if ablation.get("all_off_variant"):
-        variants.append(ablation["all_off_variant"])
-    return baselines + [{"id": variant, "params": params} for variant in variants]
+    entries = [{"id": variant, "params": params} for variant in variants]
+    all_off = ablation.get("all_off_variant")
+    if all_off:
+        # The COMA-parity control takes Valentine COMA's own instance sample and
+        # selection; NormalisedComa's distinct-value cap and seed do not apply to it.
+        # The historical Jaccard variant keeps NormalisedComa's parameters.
+        coma_parity = all_off == "normalised_coma_no_cleanup"
+        entries.append({"id": all_off, "params": {} if coma_parity else params})
+    return baselines + entries
 
 
 def _sha256(path: Path) -> str | None:
     if not path.exists():
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _code_revision() -> dict:
+    """The git commit the run came from, and whether tracked files differed from it."""
+
+    def git(*args: str) -> str | None:
+        try:
+            done = subprocess.run(
+                ["git", *args], capture_output=True, text=True, check=True, timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return done.stdout.strip()
+
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain", "--untracked-files=no")
+    return {"commit": commit, "dirty": bool(status) if status is not None else None}
 
 
 def _manifest(
@@ -110,11 +134,13 @@ def _manifest(
         "seed": seed,
         "modes": modes,
         "protocol_version": (load_protocol(protocol_path).get("version")),
+        "code": _code_revision(),
         "outputs": sorted(p.name for p in out_dir.glob("*.csv")),
         "inputs_sha256": {
             "protocol": _sha256(protocol_path),
             "registry": _sha256(registry_path),
             "ladder": _sha256(LADDER),
+            "uv_lock": _sha256(Path("uv.lock")),
         },
         "packages": versions,
         "datasets": checksums,

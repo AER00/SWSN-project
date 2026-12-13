@@ -1,20 +1,51 @@
-# M5 evaluation protocol, version 2.
+# M5 evaluation protocol, version 3.
 #
-# v1 (evaluation/m5/protocol_v1.yaml) produced the first ten-seed grid. Three v1 hashes
-# existed because documentation was added while the grid was running (pilot ee1da59,
-# seeds 42-45 bdcdd92, seeds 46-51 6a5d5dd); the diffs are recorded in
-# protocol_v1_changelog.md. Version 2 is the protocol the final grid is run under, after
-# defects found in review were corrected. It is declared before the v2 runs, but after
-# v1 results were seen; that distinction is stated in the report.
+# v1 (evaluation/m5/protocol_v1.yaml) produced the first ten-seed grid; protocol_v1_changelog.md
+# records its three hashes. v2 (evaluation/m5/protocol_v2.yaml) corrected the measurement
+# defects found in review and produced the release-candidate grid
+# (evaluation/m5/release_candidate/). Version 3 changes one thing: the definition of the
+# all-cleanup-off control, which v2 described as isolating cleanup but which also changed
+# the instance scorer and candidate selection relative to Valentine COMA. Version 3 is
+# declared after the v2 results were seen; that distinction is stated in the report.
 #
 # status: corrected
-# supersedes: protocol_v1.yaml
+# supersedes: protocol_v2.yaml
 
-version: 2
+version: 3
 status: corrected
-declared_on: 2026-11-23
+declared_on: 2026-12-13
 owner: "Ashley Jurga (infrastructure)"
 inherits: ../protocol.yaml
+
+# ---------------------------------------------------------------------------------
+# What v3 changes, and why. The change was required by the M5 finish plan
+# (docs/M5-finish-plan.md) after review of the v2 control, not chosen from a v3 result.
+# ---------------------------------------------------------------------------------
+changes_from_v2:
+  all_off_control: >
+    normalised_coma_no_cleanup is now the COMA-parity control. In v2 it was NormalisedComa
+    with the four cleanup switches off, so it kept NormalisedComa's Jaccard instance
+    signal, 50/50 blend, 1,000-distinct-value cap and median-positive filter, while
+    Valentine COMA uses TF-IDF instance similarity and bidirectional best-match (DIR_BOTH)
+    selection. v3 runs COMA's own name signal, TF-IDF instance signal, weighting and
+    selection over instance values passed through the (disabled) cleanup rules; with all
+    four switches off its output equals Valentine Coma(use_instances=True). The v2
+    variant remains buildable as normalised_coma_jaccard_no_cleanup for reproducing the
+    release candidate, but it is not part of the v3 grid.
+  parity_contract: >
+    on identical inputs the control returns the same column pairs as Valentine COMA, in
+    the same order (ties keep COMA's output order, which the benchmark's stable ranking
+    preserves), with scores equal within 1e-12 absolute and the same per-signal details.
+    Missing values (None, NaN, pd.NA) and empty strings are dropped before scoring as
+    COMA drops them; a column with no remaining values scores 0 on the instance signal.
+    tests/test_coma_parity.py checks exact-name, renamed-column, tied-candidate, empty and
+    missing-value, three-table and randomized cases; `python -m swsn.m5 parity` checks
+    every coma/no-cleanup prediction pair of a finished grid.
+  provenance: >
+    v3 results are written to evaluation/m5/v3/. The v2 release-candidate manifests are
+    preserved unchanged in evaluation/m5/release_candidate/. Their protocol hash
+    (ae4e8eb1...) is the v2 file with CRLF line endings (a Windows checkout); the same
+    file with LF endings hashes to 7b03b520...; both are the same protocol text.
 
 # ---------------------------------------------------------------------------------
 # What v2 changes, and why. Nothing here was chosen after looking at a v2 result:
@@ -130,9 +161,11 @@ matchers:
   - id: normalised_coma_no_cleanup
     params: {}
     note: >
-      the off-everything reference: same name score, Jaccard scorer, 50/50 weights,
-      1,000-distinct-value cap and median-positive candidate filter as normalised_coma,
-      with all four cleanup switches disabled
+      the COMA-parity control (v3): Valentine COMA's name signal, TF-IDF instance signal,
+      equal weighting and DIR_BOTH selection (max_n 0, delta 0.15, threshold 0) over
+      instance values passed through the cleanup rules with all four switches disabled.
+      Its output must equal coma's (see changes_from_v2.parity_contract). NormalisedComa's
+      distinct-value cap and seed do not apply to it.
 
 extension_ablation:
   switch_off_one_at_a_time:

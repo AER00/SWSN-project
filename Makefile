@@ -30,10 +30,13 @@ figures: bench
 	$(PY) -m swsn.figures
 
 # M5: ten seeds, eight matcher configurations, two ladder modes, resumable per seed.
+# Protocol v3 writes to evaluation/m5/v3 (see evaluation/m5/protocol.yaml).
 m5-grid:
 	$(PY) -m swsn.m5 grid
 
 m5-summary:
+	$(PY) -m swsn.m5 verify
+	$(PY) -m swsn.m5 parity
 	$(PY) -m swsn.m5 summarize
 	$(PY) -m swsn.m5_report
 	$(PY) -m swsn.m5_deck

@@ -31,12 +31,14 @@ from itertools import product
 from pathlib import Path
 
 import pandas as pd
+from pandas.api.types import is_number
 
 from .probe import load_protocol
 from .run_benchmark import _extension_matchers, run
 
 PROTOCOL = Path("evaluation/m5/protocol.yaml")
-OUT = Path("evaluation/m5")
+# Protocol v3 writes its grid here; v2 release-candidate evidence stays in release_candidate/.
+OUT = Path("evaluation/m5/v3")
 KEYS = ["seed", "pair_id", "level", "matcher", "mode"]
 SCORE_COLUMNS = [
     "n_gt", "recovery_at_1", "recovery_at_3", "precision", "recall", "f1",
@@ -496,6 +498,133 @@ def one_to_one_metrics(predictions: pd.DataFrame, runs: pd.DataFrame) -> pd.Data
     )
 
 
+def headline_evidence(
+    summary: pd.DataFrame, paired: pd.DataFrame, strata: pd.DataFrame,
+    parity: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """One row per number the M5 report and deck state, with its source and denominator.
+
+    Each value is read back from a written summary table with an explicit row selector, so
+    a reviewer can check a sentence against a CSV row instead of a local run log.
+    """
+    rows: list[dict] = []
+    empty = pd.DataFrame(columns=["mode", "level"])
+    summary = summary if not summary.empty else empty
+    paired = paired if not paired.empty else empty
+    strata = strata if not strata.empty else empty
+
+    def add(claim, source, selector, statistic, value, denominator):
+        rows.append({"claim": claim, "source": source, "selector": selector,
+                     "statistic": statistic, "value": value, "denominator": denominator})
+
+    cumulative = summary[summary["mode"].eq("cumulative")]
+    for _, row in cumulative.iterrows():
+        add(f"Table 1: {row['matcher']} {row['level']}", "summary_by_matcher.csv",
+            f"mode=cumulative,level={row['level']},matcher={row['matcher']}",
+            "pair-weighted Recovery@1, mean over seeds", round(float(row["mean"]), 4),
+            f"{int(row['seeds'])} seeds x {int(row['pairs'])} pairs")
+    for _, row in paired[paired["mode"].eq("cumulative")].iterrows():
+        selector = (f"mode=cumulative,level={row['level']},treatment={row['treatment']},"
+                    f"control={row['control']}")
+        denominator = (f"{int(row['seeds'])} seeds; {row['mean_pairs']:.1f} pairs and "
+                       f"{row['mean_correspondences']:.1f} correspondences per seed")
+        base = f"Table 2: {row['treatment']} - {row['control']} {row['level']}"
+        add(base + " mean", "paired_differences.csv", selector,
+            "pair-weighted paired difference, mean over seeds", round(float(row["mean"]), 4),
+            denominator)
+        add(base + " range", "paired_differences.csv", selector, "seed min / max",
+            f"{row['min']:.4f} / {row['max']:.4f}", denominator)
+        add(base + " signs", "paired_differences.csv", selector, "+/0/- seeds",
+            f"{int(row['n_positive'])}/{int(row['n_zero'])}/{int(row['n_negative'])}",
+            denominator)
+        add(base + " corr.-weighted", "paired_differences.csv", selector,
+            "correspondence-weighted paired difference, mean over seeds",
+            round(float(row["correspondence_weighted_mean"]), 4), denominator)
+    l2 = strata[strata["mode"].eq("cumulative") & strata["level"].eq("L2")]
+    for _, row in l2.iterrows():
+        add(f"Table 3: {row['matcher']} {row['stratum']}", "strata.csv",
+            f"mode=cumulative,level=L2,matcher={row['matcher']},stratum={row['stratum']}",
+            "correspondence-weighted Recovery@1",
+            None if not row["available"] else round(float(row["recovery"]), 4),
+            f"{row['n_gt']:.0f} correspondences per seed" if row["available"] else "unavailable")
+    if parity is not None and not parity.empty:
+        add("COMA-parity control equals Valentine COMA", "coma_parity_check.csv", "all rows",
+            "run keys with identical ranked output and scores",
+            f"{int(parity['parity'].sum())}/{len(parity)}",
+            f"{int(parity['n_predictions'].fillna(0).sum())} ranked rows per matcher")
+    return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------------------------ parity
+
+PARITY_TOL = 1e-12
+
+
+def coma_parity(
+    runs: pd.DataFrame,
+    predictions: pd.DataFrame,
+    control: str = "normalised_coma_no_cleanup",
+    reference: str = "coma",
+) -> pd.DataFrame:
+    """Check, run by run, that the all-cleanup-off control reproduced Valentine COMA.
+
+    For every (seed, mode, pair, level) both runs must have the same status, and when both
+    succeeded the same ranked output: the same (source, target, rank) rows in the same
+    order, scores within ``PARITY_TOL``, and equal headline score columns. One row per run
+    key; ``parity`` is False wherever anything differs.
+    """
+    keys = ["seed", "mode", "pair_id", "level"]
+    pred_cols = ["source_column", "target_column", "rank"]
+    result_cols = [c for c in SCORE_COLUMNS if c not in {"status", "error"}]
+    by_run = {
+        key: cell.sort_values(["source_column", "rank", "target_column"], kind="stable")
+        for key, cell in predictions[predictions["matcher"].isin({control, reference})]
+        .groupby(keys + ["matcher"], sort=False)
+    } if not predictions.empty else {}
+    left = runs[runs["matcher"] == reference].set_index(keys)
+    right = runs[runs["matcher"] == control].set_index(keys)
+    rows = []
+    for key in sorted(set(left.index) | set(right.index)):
+        row = dict(zip(keys, key, strict=True))
+        if key not in left.index or key not in right.index:
+            rows.append({**row, "status_equal": False, "n_predictions": None,
+                         "predictions_equal": False, "max_score_diff": None,
+                         "results_equal": False, "parity": False})
+            continue
+        lrow, rrow = left.loc[key], right.loc[key]
+        status_equal = lrow["status"] == rrow["status"]
+        lpred = by_run.get((*key, reference), pd.DataFrame(columns=pred_cols + ["score"]))
+        rpred = by_run.get((*key, control), pd.DataFrame(columns=pred_cols + ["score"]))
+        same_rows = (
+            len(lpred) == len(rpred)
+            and lpred[pred_cols].reset_index(drop=True).astype(str)
+            .equals(rpred[pred_cols].reset_index(drop=True).astype(str))
+        )
+        max_diff = (
+            float(abs(lpred["score"].to_numpy() - rpred["score"].to_numpy()).max())
+            if same_rows and len(lpred) else 0.0
+        )
+        results_equal = all(
+            (pd.isna(lrow[c]) and pd.isna(rrow[c]))
+            or (
+                abs(float(lrow[c]) - float(rrow[c])) <= PARITY_TOL
+                if is_number(lrow[c]) and is_number(rrow[c]) else lrow[c] == rrow[c]
+            )
+            for c in result_cols
+        )
+        predictions_equal = same_rows and max_diff <= PARITY_TOL
+        rows.append({
+            **row,
+            "status_equal": bool(status_equal),
+            "n_predictions": len(lpred),
+            "predictions_equal": bool(predictions_equal),
+            "max_score_diff": max_diff,
+            "results_equal": bool(results_equal),
+            "parity": bool(status_equal and predictions_equal and results_equal),
+        })
+    return pd.DataFrame(rows)
+
+
 # ---------------------------------------------------------------------- reproduce
 
 
@@ -554,6 +683,9 @@ def main(argv: list[str] | None = None) -> int:
         help="summarize a grid that failed the completeness/protocol-hash check",
     )
     sub.add_parser("verify", help="check grid completeness and protocol hashes")
+    sub.add_parser(
+        "parity", help="check that the all-cleanup-off control reproduced Valentine COMA",
+    )
 
     repro = sub.add_parser("reproduce", help="check a seed-42 run against the M4 reference")
     repro.add_argument("--reference", type=Path, default=Path("evaluation/m4"))
@@ -571,6 +703,17 @@ def main(argv: list[str] | None = None) -> int:
         result = check_reproduction(args.reference, args.new)
         print(result.to_string(index=False))
         return 0 if bool(result["identity_equal"].all()) and not result["differing_columns"].any() else 1
+
+    if args.command == "parity":
+        check = coma_parity(load_runs(args.out), load_predictions(args.out))
+        check.to_csv(args.out / "coma_parity_check.csv", index=False)
+        failed = check[~check["parity"]]
+        print(f"[out ] {args.out / 'coma_parity_check.csv'}  ({len(check)} run keys, "
+              f"{len(failed)} without parity, "
+              f"{int(check['n_predictions'].fillna(0).sum())} ranked rows per matcher)")
+        if not failed.empty:
+            print(failed.head(20).to_string(index=False))
+        return 0 if failed.empty and not check.empty else 1
 
     check = verify_grid(args.out, args.protocol)
     print(check.to_string(index=False))
@@ -599,6 +742,12 @@ def main(argv: list[str] | None = None) -> int:
         "denominators.csv": denominators(runs),
         "sampling_summary.csv": sampling_summary(runs),
     }
+    parity_path = args.out / "coma_parity_check.csv"
+    frames["headline_evidence.csv"] = headline_evidence(
+        frames["summary_by_matcher.csv"], frames["paired_differences.csv"],
+        frames["strata.csv"],
+        pd.read_csv(parity_path) if parity_path.exists() else None,
+    )
     for name, frame in frames.items():
         frame.to_csv(args.out / name, index=False)
         print(f"[out ] {args.out / name}  ({len(frame)} rows)")

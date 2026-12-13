@@ -40,15 +40,25 @@ def build_matcher(matcher_id: str, params: dict | None = None):
         encoder = E5Encoder(**encoder_params) if extension_params.pop("encoder", True) else None
         return SemanticComa(encoder=encoder, **extension_params)
 
+    if matcher_id == "normalised_coma_no_cleanup":
+        # M5 protocol v3: the all-cleanup-off control follows Valentine COMA's TF-IDF
+        # instance signal and DIR_BOTH selection, so with every switch off its output is
+        # Valentine COMA's (see swsn.extension.coma_parity and tests/test_coma_parity.py).
+        from swsn.extension.coma_parity import CanonicalComa, no_cleanup
+
+        return CanonicalComa(config=no_cleanup(), **(params or {}))
+
     if matcher_id.startswith("normalised_coma"):
         from swsn.extension.config import COMPONENTS, CanonicalisationConfig
         from swsn.extension.matcher import NormalisedComa
 
         extension_params = dict(params or {})
         config = CanonicalisationConfig.from_dict(extension_params.pop("config", None))
-        if matcher_id == "normalised_coma_no_cleanup":
-            # The M5 off-everything reference: same name score, Jaccard scorer, weights,
-            # distinct-value cap and candidate filter, none of the cleanup rules.
+        if matcher_id == "normalised_coma_jaccard_no_cleanup":
+            # The M5 v2 off-everything variant, kept only to reproduce the release
+            # candidate: NormalisedComa's Jaccard scorer, 50/50 weights, distinct-value
+            # cap and median-positive filter with none of the cleanup rules. It is a
+            # cleanup ablation of NormalisedComa, not a COMA-equivalence control.
             config = CanonicalisationConfig.from_dict(dict.fromkeys(COMPONENTS, False))
         elif matcher_id != "normalised_coma":
             component = matcher_id.removeprefix("normalised_coma_without_")

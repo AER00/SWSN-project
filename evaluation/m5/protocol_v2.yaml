@@ -1,0 +1,271 @@
+# M5 evaluation protocol, version 2.
+#
+# v1 (evaluation/m5/protocol_v1.yaml) produced the first ten-seed grid. Three v1 hashes
+# existed because documentation was added while the grid was running (pilot ee1da59,
+# seeds 42-45 bdcdd92, seeds 46-51 6a5d5dd); the diffs are recorded in
+# protocol_v1_changelog.md. Version 2 is the protocol the final grid is run under, after
+# defects found in review were corrected. It is declared before the v2 runs, but after
+# v1 results were seen; that distinction is stated in the report.
+#
+# status: corrected
+# supersedes: protocol_v1.yaml
+
+version: 2
+status: corrected
+declared_on: 2026-11-23
+owner: "Ashley Jurga (infrastructure)"
+inherits: ../protocol.yaml
+
+# ---------------------------------------------------------------------------------
+# What v2 changes, and why. Nothing here was chosen after looking at a v2 result:
+# each correction is a measurement defect identified in review.
+# ---------------------------------------------------------------------------------
+changes_from_v1:
+  trap_remapping: >
+    S4 traps are now passed through the same source-column rename map as positive
+    correspondences. In v1 a trap kept its original column name after L1, so trap_hits
+    collapsed to near zero at L1 and could not be compared across levels.
+  ambiguous_renames: >
+    duplicate_header (L1) can give two source columns the same name. v1 silently collapsed
+    the resulting duplicate ground-truth pairs in n_gt. v2 reports how many ground-truth
+    and trap pairs are ambiguous after remapping, so the denominator can be audited.
+  one_to_one_output: >
+    a greedy one-to-one assignment (score-descending, each source and target used once) is
+    exported beside the raw ranked output. The raw many-to-many output remains the
+    headline; the one-to-one table exists because schema matching is usually consumed as
+    an assignment.
+  runtime_warm_up: >
+    every matcher is run once on the clean pair before timing starts. v1 built the matcher
+    inside the timed block, so COMA's first call included an NLTK download (26 s, see
+    docs/findings.md).
+  p_split_sampling: >
+    instacart_prior__train is a split control over disjoint orders. v1 sampled its key
+    values from table A and filtered B to them, which left B with zero rows. v2 samples
+    each side's key values independently for a p_split pair, so both sides are non-empty
+    and the value overlap is zero by construction, which is what the control claims.
+  grid_verification: >
+    the summarize step now checks that every expected (seed, pair, level, matcher, mode)
+    key is present exactly once, that all ten manifests share one protocol hash, and that
+    the hash equals the protocol file's. A missing or duplicated key aborts rather than
+    producing a quietly smaller denominator.
+  diagnostics: >
+    the L4 audit distinguishes correspondences newly crossing below the overlap threshold
+    at L4 from those already below it at L3 and those that cannot be measured. The
+    DistributionBased reproduction records its command, versions, exact inputs and
+    outcome per case, and checks whether each historical failure recurs.
+    Translation adds an order-invariance control that permutes both vocabularies while
+    preserving the translation mapping; the column-level follow-up runs the two-target and
+    distractor cases separately at L0 and cumulative L2 with the ground-truth source
+    remapped after corruption.
+
+# ---------------------------------------------------------------------------------
+# Seeds. The same value drives row sampling, corruption, and distinct-value sampling.
+# ---------------------------------------------------------------------------------
+seeds: [42, 43, 44, 45, 46, 47, 48, 49, 50, 51]
+seed_stages:
+  row_sampling: protocol seed
+  corruption: protocol seed
+  distinct_value_sampling: protocol seed
+
+sampling:
+  mode: join_aware
+  # The cap is on DISTINCT JOIN-KEY VALUES, not rows. Five thousand order IDs can expand
+  # to tens of thousands of item rows; the actual row counts are recorded per run in the
+  # results (`n_rows_a`, `n_rows_b`) and summarized in sampling_summary.csv.
+  max_distinct_join_keys: 5000
+  distinct_values_for_similarity: 1000
+  # Two pairs have no documented join key (olist_products__translation and
+  # olist_customers__sellers). They use a fixed head slice; results record sampling=head.
+  # instacart_prior__train is a p_split control: each side is sampled on its own key
+  # values so the two sides are disjoint but both non-empty (see changes_from_v1).
+  head_pairs: [olist_products__translation, olist_customers__sellers]
+  independent_pairs: [instacart_prior__train]
+
+# ---------------------------------------------------------------------------------
+# Table pairs — the same twelve as M4. C-nat pairs are excluded: no annotated schema.
+# ---------------------------------------------------------------------------------
+pairs:
+  - olist_orders__payments
+  - olist_orders__items
+  - olist_items__products
+  - olist_items__sellers
+  - olist_orders__customers
+  - olist_products__translation
+  - olist_customers__geolocation
+  - olist_customers__sellers
+  - instacart_orders__prior
+  - instacart_products__aisles
+  - instacart_products__departments
+  - instacart_prior__train
+
+sets:
+  c_doc: [olist, instacart]
+  c_syn:
+    levels: [L0, L1, L2, L3, L4]
+    sidedness: one
+    source_sets: [olist, instacart]
+
+modes: [attribution, cumulative]
+
+# ---------------------------------------------------------------------------------
+# Matchers. Eight configurations, compared on identical sampled and corrupted tables.
+# ---------------------------------------------------------------------------------
+matchers:
+  - id: coma
+    class: valentine.algorithms.Coma
+    params: { use_instances: true }
+  - id: jaccard
+    class: valentine.algorithms.JaccardDistanceMatcher
+    params: {}
+  - id: normalised_coma
+    params: {}
+  - id: normalised_coma_without_case_and_punctuation
+    params: {}
+  - id: normalised_coma_without_dates
+    params: {}
+  - id: normalised_coma_without_numbers_and_units
+    params: {}
+  - id: normalised_coma_without_sentinels_and_nulls
+    params: {}
+  - id: normalised_coma_no_cleanup
+    params: {}
+    note: >
+      the off-everything reference: same name score, Jaccard scorer, 50/50 weights,
+      1,000-distinct-value cap and median-positive candidate filter as normalised_coma,
+      with all four cleanup switches disabled
+
+extension_ablation:
+  switch_off_one_at_a_time:
+    - case_and_punctuation
+    - dates
+    - numbers_and_units
+    - sentinels_and_nulls
+  all_off_variant: normalised_coma_no_cleanup
+  compare_against: [valentine.Coma, valentine.JaccardDistanceMatcher]
+
+# Grid size: 10 seeds x 12 pairs x 5 levels x 8 matchers x 2 modes = 9,600 run records,
+# failures included. DistributionBased stays out of the paired grid and is reproduced
+# separately.
+
+# ---------------------------------------------------------------------------------
+# Metrics and reporting.
+# ---------------------------------------------------------------------------------
+metrics:
+  - precision
+  - recall
+  - f1
+  - precision_top_10_percent
+  - mean_reciprocal_rank
+  - recall_at_size_of_ground_truth
+metric_definitions:
+  precision_top_10_percent: >
+    share of the run's highest-scoring ceil(0.10 x n_scored) pairs that are documented
+    correspondences
+  mean_reciprocal_rank: >
+    mean over documented correspondences of 1/rank of the correct target within its
+    source column; a correspondence the matcher never proposed contributes 0
+  recall_at_size_of_ground_truth: >
+    share of documented correspondences present in the run's top n_gt pairs by score
+  one_to_one_recovery: >
+    greedy score-descending assignment in which each source column and each target column
+    is used at most once; a documented correspondence is recovered when the assignment
+    selects it. Reported beside the raw output, never instead of it.
+ranked_output: saved per seed as predictions_<mode>.csv (source, target, score, rank,
+  ground-truth and trap flags); the headline Recovery@k is kept as the summary metric
+headline:
+  metric: recovery_at_k
+  recovery_k: [1, 3]
+  primary_comparison: cumulative L2 Recovery@1
+
+averaging:
+  pair_weighted: every table pair counts once, regardless of how many matches it has
+  correspondence_weighted: every documented correspondence counts once
+  comparisons:
+    - [normalised_coma, coma]
+    - [normalised_coma, jaccard]
+    - [normalised_coma, normalised_coma_no_cleanup]
+    - [normalised_coma, normalised_coma_without_case_and_punctuation]
+    - [normalised_coma, normalised_coma_without_dates]
+    - [normalised_coma, normalised_coma_without_numbers_and_units]
+    - [normalised_coma, normalised_coma_without_sentinels_and_nulls]
+  paired_difference:
+    unit: seed
+    common: only pairs that succeeded under both matchers in the same seed and mode
+    report: [mean, observed seed range, positive_zero_negative counts]
+  sensitivity: [without_instacart_products__aisles]
+
+strata:
+  S1: "documented key, near-identical column name"
+  S2: "same concept, materially different name (rename, abbreviation, translation)"
+  S3: "same concept, different format / unit / grain"
+  S4: "trap — similar name or type, different meaning; a negative"
+
+tie_handling:
+  ranking: score descending; ties keep the matcher's output order (stable sort)
+  flags:
+    recovery_at_1: flagged when n_target_columns <= 1
+    recovery_at_3: flagged when n_target_columns <= 3
+  reason: >
+    a k larger than the target column count makes the metric 1.0 by construction, so
+    each k is flagged separately; a Recovery@3 flag must not exclude a Recovery@1 value.
+
+reporting:
+  granularity: [table_pair, stratum, matcher, seed]
+  runtime_warm_up_excluded: true
+  aggregate_f1: allowed_only_with_strata
+  report_per_stratum_counts: true
+  report_sample_sizes: true
+  report_destroyed_gt_pairs_per_level: true
+  report_missing_runs: true
+  empty_stratum: unavailable
+
+verification:
+  expected_runs: 9600
+  expected_keys: [seed, pair_id, level, matcher, mode]
+  one_protocol_hash: required
+  duplicate_keys: fail
+  missing_keys: fail
+
+exclusions:
+  - distribution_based: solver/variable-parsing failures, reproduced separately
+  - c_nat_pairs: no annotated schema yet
+
+# ---------------------------------------------------------------------------------
+# Secondary experiments.
+# ---------------------------------------------------------------------------------
+translation:
+  dataset_file: product_category_name_translation.csv
+  labels: 71
+  model: intfloat/multilingual-e5-small
+  revision: 614241f622f53c4eeff9890bdc4f31cfecc418b3
+  prefix: "query: "
+  baselines: [exact_normalised_equality, rapidfuzz_fuzz_ratio]
+  metrics: [top1_out_of_71, recall_at_3, mean_reciprocal_rank]
+  tie_handling: English label in lexical order; ties counted and reported
+  controls:
+    aligned: no permutation; reference scores and ranks
+    order_invariance: >
+      both vocabularies are permuted independently while the true Portuguese–English
+      mapping is preserved through an explicit label-to-target index. Scores and ranks
+      must be identical to the aligned run.
+    mapping_destroyed: >
+      both vocabularies are permuted independently and each query is scored against the
+      label that happens to sit at its row position. This is the negative control: above
+      chance performance here would mean row order, not label meaning, supplied the answer.
+  column_followup:
+    trigger: E5 top-1 beats both lexical baselines
+    scoring: >
+      mean of the two directional best-match averages over distinct values, clipped to
+      [0, 1], empty set -> 0; combined with Jaccard through max(); name score, 50/50
+      blend and median-positive filter unchanged
+    categorical_max_distinct: 100
+    levels: [L0, cumulative L2]
+    ground_truth: source column remapped through the corruption rename map
+    cases:
+      two_target: target table holds only the Portuguese key and English category
+      with_distractor: >
+        one unrelated text category column (Olist payment_type values) is added to the
+        target table; it must not outrank either documented target
+    target_columns: two (PT join key and EN category), Recovery@2 measures inclusion
+    outputs: [two component scores, combined score before filtering, filtered status,
+      rank of both mapped targets, distractor score and rank, source ambiguity flag]

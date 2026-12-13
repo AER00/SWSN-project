@@ -1,0 +1,7 @@
+# Run manifests record SHA-256 hashes of these inputs, and `swsn.m5 verify` compares them
+# with the checked-out file. A Windows checkout with CRLF endings would hash differently
+# from the same text on macOS/Linux (the v2 release candidate's ae4e8eb1... is the CRLF
+# form of 7b03b520...), so every hashed input is checked out with LF on every platform.
+*.yaml text eol=lf
+*.yml text eol=lf
+uv.lock text eol=lf
