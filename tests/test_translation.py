@@ -76,3 +76,29 @@ def test_shuffled_vocabularies_break_the_row_alignment(labels_csv):
     assert exact.top1 == 0
     assert exact.misses == len(exact.per_query)
     assert exact.per_query[0]["query"] != aligned["exact_normalised_equality"].per_query[0]["query"]
+
+
+def test_order_invariance_control_keeps_the_mapping_and_the_metrics(tmp_path):
+    path = tmp_path / "labels.csv"
+    rows = ["product_category_name,product_category_name_english",
+            "beleza_saude,health_beauty", "cama_mesa_banho,bed_bath_table",
+            "esporte_lazer,sports_leisure", "moveis,moveis", "pcs,pcs",
+            "bebes,baby", "telefonia,telephony"]
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    aligned = {r.name: r for r in run(path, lexical_only=True)[0]}
+    for seed in range(5):
+        permuted = {r.name: r for r in run(path, lexical_only=True, shuffle_seed=seed,
+                                           control="order_invariance")[0]}
+        for name, result in aligned.items():
+            other = permuted[name]
+            assert (other.top1, other.recall_at_3, other.ties_at_top, other.misses) == (
+                result.top1, result.recall_at_3, result.ties_at_top, result.misses)
+            assert other.mrr == pytest.approx(result.mrr, abs=1e-12)
+            by_query = {row["query"]: (row["truth"], row["rank"]) for row in result.per_query}
+            assert {row["query"]: (row["truth"], row["rank"])
+                    for row in other.per_query} == by_query
+
+
+def test_unknown_translation_control_is_rejected(labels_csv):
+    with pytest.raises(ValueError):
+        run(labels_csv, lexical_only=True, shuffle_seed=1, control="nonsense")

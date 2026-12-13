@@ -29,6 +29,7 @@ from .extension.semantic import E5_REVISION
 DEFAULT_FILE = Path("data/raw/olist/product_category_name_translation.csv")
 MODEL = "intfloat/multilingual-e5-small"
 OUT = Path("evaluation/m5")
+CONTROLS = ("mapping_destroyed", "order_invariance")
 
 
 def prepare(label: str) -> str:
@@ -192,7 +193,17 @@ def run(
     revision: str | None = None,
     lexical_only: bool = False,
     shuffle_seed: int | None = None,
+    control: str = "mapping_destroyed",
 ) -> tuple[list[RetrievalResult], dict]:
+    """Score the 71 queries aligned, or under one of the two protocol controls.
+
+    ``mapping_destroyed`` permutes both vocabularies independently and scores each query
+    against the label that happens to share its row: the negative control. ``order_invariance``
+    applies the same permutations but keeps the true translation through an explicit
+    label-to-position index, so scores and ranks must equal the aligned run's.
+    """
+    if control not in CONTROLS:
+        raise ValueError(f"unknown control {control!r}; expected one of {CONTROLS}")
     frame = load_labels(path)
     queries = frame["pt"].tolist()
     targets = frame["en"].tolist()
@@ -203,8 +214,12 @@ def run(
         # stay high here. It must not.
         rng = random.Random(shuffle_seed)
         queries, targets = queries[:], targets[:]
+        aligned = dict(zip(queries, targets, strict=True))
         rng.shuffle(queries)
         rng.shuffle(targets)
+        if control == "order_invariance":
+            position = {label: index for index, label in enumerate(targets)}
+            truth = [position[aligned[query]] for query in queries]
 
     results = [
         evaluate("exact_normalised_equality", score_matrix(queries, targets, lexical_exact),
@@ -227,12 +242,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--revision", default=E5_REVISION, help="pinned model revision")
     parser.add_argument("--lexical", action="store_true", help="skip the embedding run")
     parser.add_argument("--shuffle-seed", type=int, default=None)
+    parser.add_argument(
+        "--control", choices=CONTROLS, default="mapping_destroyed",
+        help="with --shuffle-seed: destroy the row mapping (negative control) or keep it "
+             "(order-invariance control)",
+    )
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
 
-    results, info = run(args.file, args.model, args.revision, args.lexical, args.shuffle_seed)
+    results, info = run(
+        args.file, args.model, args.revision, args.lexical, args.shuffle_seed, args.control
+    )
     args.out.mkdir(parents=True, exist_ok=True)
-    suffix = f"_shuffled{args.shuffle_seed}" if args.shuffle_seed is not None else ""
+    suffix = ""
+    if args.shuffle_seed is not None:
+        suffix = (f"_shuffled{args.shuffle_seed}" if args.control == "mapping_destroyed"
+                  else f"_order_invariant{args.shuffle_seed}")
     for result in results:
         pd.DataFrame(result.per_query).assign(method=result.name).to_csv(
             args.out / f"translation_{result.name}{suffix}.csv", index=False
@@ -243,6 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         "revision": info.get("revision"),
         "commit_hash": info.get("commit_hash"),
         "shuffle_seed": args.shuffle_seed,
+        "control": args.control if args.shuffle_seed is not None else "aligned",
         "results": [result.summary() for result in results],
     }
     (args.out / f"translation_summary{suffix}.json").write_text(
