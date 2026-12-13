@@ -1,0 +1,7 @@
+sample,control,seeds,pair_weighted_mean,correspondence_weighted_mean,pair_seed_cells,correspondences
+all_eligible,coma,10,0.005555555555555564,-0.0888888888888889,120,180
+all_eligible,jaccard,10,0.08194444444444444,0.02222222222222222,120,180
+all_eligible,normalised_coma_without_numbers_and_units,10,0.034722222222222224,0.033333333333333326,120,180
+no_ambiguous_positives,coma,10,0.05636904761904762,0.0057539682539682665,67,87
+no_ambiguous_positives,jaccard,10,0.01202380952380952,-0.00674603174603175,67,87
+no_ambiguous_positives,normalised_coma_without_numbers_and_units,10,0.026785714285714284,0.023611111111111117,67,87

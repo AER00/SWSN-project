@@ -101,15 +101,16 @@ SLIDES = [
         "title": "What the benchmark supports",
         "bullets": [
             "The COMA comparison depends on weighting and seed. Numeric cleanup helps selected pairs.",
-            "L4 changed four columns by opaque category recoding in the seed-42 audit.",
-            "DistributionBased returned results for 9 of 12 L0 pairs after the split correction.",
-            "The cross-lingual S3 slice contains one documented correspondence per seed.",
+            "At cumulative L2, 53 of 120 pair-seed cases had an ambiguous positive.",
+            "On the other 67, the pair-weighted lead was +5.6 pp over COMA and +1.2 over Jaccard.",
+            "The numeric cleanup effect was +2.7 points on that subset, versus +3.5 overall.",
         ],
         "speaker_notes": (
-            "Górniak. L4 synonym and translation substitutions made zero changes. Nine of "
-            "18 correspondences were already below .5 overlap at L3 and six were unmeasurable. "
-            "The three solver failures are tracked by pair. A third dataset needs documented "
-            "positives and traps. Hand back to Ashley for reproduction."
+            "Górniak. The full-grid pair-weighted leads were +0.6 points over COMA and +8.2 over "
+            "Jaccard. Filtering whole cases removes 93 of 180 positives and changes the mix "
+            "of pairs. Treat the subset as a sensitivity check. Under correspondence weighting, "
+            "the subset differences are +0.6, −0.7 and +2.4 points for COMA, Jaccard and numeric "
+            "cleanup, respectively. See header_sensitivity.csv. Hand back to Ashley."
         ),
     },
     {
@@ -157,7 +158,7 @@ SLIDES = [
             "E5 scores 71 queries against 71 labels. Ties use target-label lexical order.",
             "The payment-type distractor scores .85 versus .91 for the true category at L0.",
             "L4 recodes opaque categories. No correspondence newly fell below .5 overlap.",
-            "Three DistributionBased failures occur on Olist payments, items and customers.",
+            "DistributionBased succeeded on 9 of 12 pairs. Olist payments, items and customers failed.",
         ],
         "speaker_notes": (
             "Laskowski and Górniak. Separate retrieval ground truth from schema ground truth. "

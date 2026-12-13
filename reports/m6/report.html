@@ -221,8 +221,18 @@ points, the same direction M4 saw (9 of 18 against 8 of 18). NormalisedComa aver
   <tr><td>Instacart · NormalisedComa</td><td>4</td><td>5</td><td>0.575</td><td>0.500</td></tr>
 </table>
 <p>
+<strong>Duplicate-header sensitivity.</strong> At cumulative L2, 53 of 120 pair-seed
+cases had a documented positive with an ambiguous source header. Scoring groups
+candidates by source header. An exploratory check kept the other 67 cases
+(87 of 180 positives across ten seeds). On that subset, the pair-weighted
+NormalisedComa differences were +5.6 points against COMA, +1.2 against Jaccard and +2.7
+against the numeric-cleanup-off variant, compared with +0.6, +8.2 and +3.5 on the full
+grid. Because excluding whole cases changes the mix of pairs, both sets of estimates
+describe their respective samples.
+</p>
+<p>
 <strong>The numeric-cleanup effect is concentrated in three pairs.</strong> Removing numeric and unit
-normalisation costs 3.5 points on average, compared with 8.3 at M4 seed 42. the
+normalisation costs 3.5 points on average, compared with 8.3 at M4 seed 42. The
 per-seed difference is positive in five seeds, zero in four and negative in one. Eight of
 120 pair-seed cells carry it: three full points from Instacart products/aisles, two
 thirds-points from Olist customers/sellers, and three half-points of opposite sign from the
@@ -290,7 +300,6 @@ returns three candidates for that pair and recovers one of its two positives at 
 audit, where the 18 correspondence rows and the operator totals reproduce the archive.
 </p>
 
-<div class="pagebreak"></div>
 <h2><span class="n">7</span>Figures and tables</h2>
 
 <figure>

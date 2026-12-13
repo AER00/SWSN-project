@@ -70,4 +70,5 @@ reports/*.toc
 # M6 reconciliation and compact diagnostic evidence.
 !evaluation/m6/dataset_l2.csv
 !evaluation/m6/split_inputs.csv
+!evaluation/m6/header_sensitivity.csv
 !evaluation/m6/diagnostics/*.csv

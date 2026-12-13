@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .m5 import KEYS, OUT, PROTOCOL, load_predictions, load_protocol, load_runs
+from .m5 import KEYS, OUT, PROTOCOL, load_predictions, load_protocol, load_runs, paired_differences
 from .registry import load_registry
 from .sampling import DEFAULT_MAX_ROWS, sample_by_key
 from .tables import load_table
@@ -98,6 +98,37 @@ def dataset_l2(runs: pd.DataFrame) -> pd.DataFrame:
     return by_seed
 
 
+def header_sensitivity(runs: pd.DataFrame) -> pd.DataFrame:
+    """Compare cumulative L2 on common successful cells, with and without ambiguous positives."""
+    treatment = "normalised_coma"
+    controls = ("coma", "jaccard", "normalised_coma_without_numbers_and_units")
+    matchers = (treatment, *controls)
+    rows = runs.loc[
+        runs["mode"].eq("cumulative") & runs["level"].eq("L2") &
+        runs["matcher"].isin(matchers) & runs["status"].eq("ok") &
+        ~runs["recovery_at_1_degenerate"]
+    ]
+    cells = rows.groupby(["seed", "pair_id"])
+    rows = rows.loc[cells["matcher"].transform("nunique").eq(len(matchers))]
+    ambiguous = rows.groupby(["seed", "pair_id"])["n_gt_ambiguous"].transform("max").gt(0)
+    comparisons = [(treatment, control) for control in controls]
+    samples = {
+        "all_eligible": rows,
+        "no_ambiguous_positives": rows.loc[~ambiguous],
+    }
+    results = []
+    for label, sample in samples.items():
+        summary = paired_differences(sample, comparisons).reindex(
+            columns=["control", "seeds", "mean", "correspondence_weighted_mean"]
+        ).rename(columns={"mean": "pair_weighted_mean"})
+        denominator = sample.loc[sample["matcher"].eq(treatment)]
+        summary.insert(0, "sample", label)
+        summary["pair_seed_cells"] = len(denominator)
+        summary["correspondences"] = int(denominator["n_gt"].sum())
+        results.append(summary)
+    return pd.concat(results, ignore_index=True)
+
+
 def split_inputs(pair_ids: list[str], seeds: list[int], max_keys: int) -> pd.DataFrame:
     pairs = load_registry(Path("data/datasets.yaml")).pairs
     rows = []
@@ -131,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     checks.append({"check": "prediction counts by run key", "pass": bool(prediction_ok),
                    "rows": len(counts)})
     dataset_l2(runs).to_csv(args.rerun / "dataset_l2.csv", index=False)
+    header_sensitivity(runs).to_csv(args.rerun / "header_sensitivity.csv", index=False)
 
     protocol = load_protocol(PROTOCOL)
     max_keys = int(protocol["sampling"].get("max_rows_per_table", DEFAULT_MAX_ROWS))
