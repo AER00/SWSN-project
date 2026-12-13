@@ -123,7 +123,7 @@ Run `make m5-diagnostics` after it invokes the required controls. Individual dia
 
 ## 5. M6 work plan
 
-The [M6 milestone](https://github.com/AER00/SWSN-project/milestone/4) is due **18 January 2027**. The board currently gives #24, #25 and #26 January dates in **2026**. Ashley should correct those to **4, 8 and 11 January 2027** during M6 kickoff and confirm the course's exact submission and defence schedule. The plan below keeps those days as internal targets and gives all four people a role in review and defence.
+The [M6 milestone](https://github.com/AER00/SWSN-project/milestone/4) is due **18 January 2027**. The board targets **4, 8, 11 and 18 January 2027** for #24, #25, #26 and #27 respectively. Ashley confirms the course's exact submission and defence schedule. The [M6 completion plan](m6-plan.md) details the handoffs, acceptance checks and release work for all four people.
 
 ### Required work
 
