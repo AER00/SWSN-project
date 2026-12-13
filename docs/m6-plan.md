@@ -4,7 +4,7 @@
 
 ## 1. Start from the submitted M5 evidence
 
-The incoming bundle is the exact M5 commit and protocol hash, tracked summary and diagnostic outputs, PDF and editable report, figures, deck and submission receipt. Ashley brings this from [M5 submission and handoff](https://github.com/AER00/SWSN-project/issues/38). Reconcile the bundle with the [M5 finish plan](m5-status.md) before treating any planned task as completed.
+The incoming bundle is the exact M5 commit and protocol hash, tracked summary and diagnostic outputs, PDF and editable report, figures, deck and submission receipt. Ashley brings this from [M5 submission and handoff](https://github.com/AER00/SWSN-project/issues/38). Reconcile the bundle with the [M5 finish plan](M5-finish-plan.md) and the [M5 status and handoff](m5-status.md) before treating any planned task as completed.
 
 On kickoff, record the submitted M5 grid coverage, test and lint results, confirmed findings, open errors, unavailable diagnostics and what was actually sent. If the M5 bundle is partial, give each outstanding item a named owner and make the relevant completion a dependency of the M6 clean rerun. Use the submitted result set as the comparison reference. Label any later correction with the old and new values, denominators, reason and protocol or code revision.
 
@@ -37,7 +37,7 @@ Each handoff should include the issue, reviewed commit, command or calculation, 
 3. For an unchanged M5 core grid, reconcile all 9,600 keys over seeds 42–51, 12 pairs, five levels, eight matchers and two modes. Check raw results, prediction files and version metadata per seed. Report successful, failed and ineligible rows, nonempty/disjoint split inputs, traps, degeneracy and ambiguity.
 4. Compare to the submitted M5 bundle. Check cumulative L2 Recovery@1 under both weighting rules, both dataset slices, the paired differences, the ablation effect, the S3/S4 counts and secondary metrics. Compare L4, DistributionBased and the translation cases to their expected outputs. Report any allowed tolerance and whether it applies to scores or elapsed time.
 5. For a mismatch, save a minimal repro with exact inputs and identify the first divergent stage. Paweł reviews method changes, Górniak reviews diagnostics, and Ashley checks whether the documented clean-checkout setup needs an update.
-6. Review whether the all-cleanup-off NormalisedComa control is intended to match Valentine COMA. They currently use different instance signals (Jaccard versus TF-IDF) and candidate selection (median-positive filtering versus COMA's bidirectional best-match selection), so the control is not a COMA-equivalence test. Decide whether to retain it as a cleanup ablation or add a separate parity control; do not describe the current comparison as isolating cleanup alone.
+6. The all-cleanup-off control was resolved in M5 protocol v3: `normalised_coma_no_cleanup` is now a COMA-parity control that reproduces Valentine COMA exactly (1,200/1,200 runs, `evaluation/m5/v3/coma_parity_check.csv`), and the earlier Jaccard/median variant is kept as `normalised_coma_jaccard_no_cleanup` for reference only. Rerun `python -m swsn.m5 parity` in the clean rerun and expect zero mismatches. Neither control isolates cleanup relative to COMA; decide in #21 whether M6 needs a COMA-scored cleanup ablation (`CanonicalComa` with switches on) before claiming that.
 
 Run the entry points from the reviewed checkout. Use a separate output directory for comparisons with the M5 archive, and use the exact diagnostic commands from the accepted M5 runbook.
 
@@ -50,6 +50,7 @@ uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" grid --seeds 42
 uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" summarize --allow-incomplete
 uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" grid
 uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" verify
+uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" parity
 uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" summarize
 ```
 
