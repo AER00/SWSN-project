@@ -44,7 +44,7 @@
 <h1>Valentine on messy Kaggle tables</h1>
 <p class="sub">Milestone 5 — repeated-seed benchmark and a Portuguese–English retrieval case ·
 SWSN 2026/27 · Ashley Jurga, Paweł Laszczyk, Jakub Laskowski, Jakub Górniak ·
-submission draft of 13 December 2026</p>
+submission draft of 13 December 2026, corrected under protocol v3</p>
 
 <div class="kpi">
   <div><div class="v">10</div><div class="l">seeds, 42–51, each driving sampling, corruption and value sampling</div></div>
@@ -68,21 +68,24 @@ Milestone 4 reported a single-seed comparison in which NormalisedComa led COMA b
 percentage points on cumulative-L2 Recovery@1 and in which removing numeric cleanup cost
 8.3 points. One seed is one sample of tables and corruption. M5 asks whether those numbers
 survive: the same twelve pairs and ladder are run under ten seeds with identical
-sample-and-corrupt draws shared by every matcher, one extra matcher configuration turns
-every cleanup rule off, and ranked output is retained so metrics beyond Recovery@k can be
+sample-and-corrupt draws shared by every matcher, one extra matcher configuration checks
+that NormalisedComa's machinery with every cleanup rule off reproduces Valentine COMA, and
+ranked output is retained so metrics beyond Recovery@k can be
 computed. A separate experiment asks a question the corruption ladder cannot: can a
 multilingual encoder retrieve the English equivalents of Portuguese product categories
 that share no exact value with the Portuguese column? The protocol, including the
 matcher grid, seeds, averaging rules and exclusions, was written down before the runs
-[14].
+[14]; the one correction made after the v2 results were seen is described in Section 4.
 </p>
 
 <h2><span class="n">2</span>Related work</h2>
 <p>
 COMA [2] combines several schema-matchers and reuses intermediate results; on flat tables
 its instance-level component compares cell values. We keep its column-name signal and
-replace the instance signal with canonical value overlap, so the comparison isolates what
-cleaning values buys. Valentine [1] supplies the matcher implementations, the evaluation
+replace the instance signal with canonical value overlap. The comparison with COMA
+therefore changes the instance scorer and candidate selection as well as the cleanup, and
+it does not isolate what cleaning values buys; the leave-one-out ablations do that within
+NormalisedComa. Valentine [1] supplies the matcher implementations, the evaluation
 harness and the baseline this work extends. Rahm and Bernstein [10] give the vocabulary —
 schema- versus instance-level, element- versus structure-level — used in Section 4, and
 Rahm and Do [9] the data-quality taxonomy our corruption dimensions concretise.
@@ -132,9 +135,15 @@ pair are discarded; the median filter, the 50/50 weights, the name score and the
 1,000 distinct values per column are identical in every configuration.
 </p>
 <p>
-The M5 grid adds an eighth configuration, NormalisedComa with all four switches off, to
-separate "values are normalised" from "the scorer, filter and weights differ from COMA".
-The four leave-one-out variants remain. For every pair, table A is the <strong>source
+The M5 grid adds an eighth configuration, the <strong>COMA-parity control</strong>
+(<code>normalised_coma_no_cleanup</code>). It passes instance values through the cleanup
+pipeline with all four switches off and then scores them exactly as Valentine COMA does:
+COMA's name signal, its TF-IDF instance signal over one corpus per call, equal weights and
+bidirectional best-match selection (delta 0.15). Its output must equal
+<code>Coma(use_instances=True)</code> pair for pair, in the same order and with scores
+within 10<sup>−12</sup>; regression tests check exact-name, renamed, tied, empty and
+missing-value cases, and the finished grid is checked run by run (Section 6). The four
+leave-one-out variants remain and measure cleanup inside NormalisedComa. For every pair, table A is the <strong>source
 table</strong> containing the column to be matched: it is sampled and then corrupted.
 Table B is the <strong>target table</strong>: it stays unchanged and supplies the clean
 candidate column names and values. The matching operation is therefore A-to-B, with table
@@ -179,41 +188,66 @@ for Precision@top 10%, MRR and recall at ground-truth size. The M4 reference was
 reproduced at seed 42: 420 rows per mode, identical identities, and all 22 shared score
 columns equal exactly.
 </p>
+<p>
+<strong>Correction after review (protocol v3).</strong> The v2 release candidate defined
+the all-off configuration as NormalisedComa with every switch off. It kept NormalisedComa's
+Jaccard scorer, 50/50 blend, distinct-value cap and median-positive filter, so it was a
+cleanup ablation of NormalisedComa, not a COMA-equivalence control, and it could not show
+that cleanup alone explains the gap to COMA. Protocol v3 redefines only that configuration;
+every other matcher, seed, pair and metric is unchanged. The full v3 grid was rerun into
+<code>evaluation/m5/v3/</code>; the seven unchanged matchers reproduce the v2 figure path
+for path. The v2 control is re-run beside it and reported below as prior evidence.
+</p>
 
 <h2><span class="n">6</span>Outcomes and conclusions</h2>
 <p>
 <strong>The M4 lead over COMA does not survive as a stable effect.</strong> Across ten
 seeds, cumulative-L2 Recovery@1 is .496 for NormalisedComa and .490 for COMA: a mean
-paired difference of +0.6 points whose per-seed value ranges from −23.6 to +22.2 and
-changes sign in four of ten seeds. Under correspondence weighting COMA is ahead by 8.9
+paired difference of +0.6 points whose per-seed value ranges from −23.6 to +22.2 and is
+negative in three of ten seeds. Under correspondence weighting COMA is ahead by 8.9
 points, the same direction M4 saw (9 of 18 against 8 of 18). NormalisedComa's stable
-advantage is against Jaccard: +8.6 points at L2, positive in nine seeds.
+advantage is against Jaccard: +8.2 points at L2, positive in nine seeds.
 </p>
 <p>
 <strong>The numeric-cleanup effect is real but sparse.</strong> Removing numeric and unit
-normalisation costs 3.1 points on average, not the 8.3 M4 measured at seed 42, and the
-difference is zero in six seeds. Five of 120 pair-seed cells carry it: three full points
-from Instacart products/aisles and two thirds-points from Olist customers/sellers.
-Omitting products/aisles leaves +0.6 points. Case/punctuation, date and sentinel cleanup
-change nothing at cumulative L2; in attribution mode every ablation is exactly zero except
-at L1. The per-pair view (Figure 2) makes the concentration visible and is the honest
-replacement for the M4 summary sentence.
+normalisation costs 3.5 points on average, not the 8.3 M4 measured at seed 42; the
+per-seed difference is positive in five seeds, zero in four and negative in one. Eight of
+120 pair-seed cells carry it: three full points from Instacart products/aisles, two
+thirds-points from Olist customers/sellers, and three half-points of opposite sign from the
+Instacart prior/train split control (+½, +½, −½). Omitting products/aisles leaves +1.1
+points. Case/punctuation, date and sentinel cleanup change nothing at cumulative L2
+(case/punctuation matters from L3). In attribution mode every ablation is exactly zero in
+every seed except numbers/units at L1, where two seeds move by ±8.3 points and cancel. The per-pair view (Figure 2) makes the
+concentration visible and is the honest replacement for the M4 summary sentence.
 </p>
 <p>
-<strong>Where recovery lives.</strong> At cumulative L2 NormalisedComa recovers 52.7% of
-S1 correspondences against 47.3% for COMA and 40.9% for Jaccard, but only 30.0% of S2
+<strong>The COMA-parity control reproduces COMA, so the all-off comparison is the COMA
+comparison.</strong> In all 1,200 control runs (10 seeds × 12 pairs × 5 levels × 2 modes)
+the control and Valentine COMA returned identical ranked output — 3,619 scored pairs each,
+maximum score difference 0 — and identical run results
+(<code>coma_parity_check.csv</code>). Full NormalisedComa minus the control is therefore
++0.6 points at cumulative L2 and +3.6 at L4, the same as against COMA. The v2 Jaccard
+all-off variant gave +3.5 and +6.4 points (old control at .461 and .435 against .490 and
+.462 for the corrected one); that difference measured cleanup inside NormalisedComa's
+scorer and selection and must not be read as the effect of cleanup relative to COMA.
+</p>
+<p>
+<strong>Where recovery lives.</strong> At cumulative L2 NormalisedComa recovers 53.6% of
+S1 correspondences against 48.2% for COMA and 42.7% for Jaccard, but only 30.0% of S2
 against 66.7% and 43.3%. The single cross-lingual S3 correspondence is recovered by no
 matcher at any level, as in M4. On the secondary metrics — Precision@top 10%,
 MRR and recall at ground-truth size — NormalisedComa, COMA and the case/date/sentinel
-ablations agree within 1.0 point on 120 runs; dropping numeric cleanup costs 3.0 MRR
-points and Jaccard trades 0.4 precision points for 8.6 MRR points. They describe the whole
-ranked list, not the top of each column.
+ablations agree within 1.0 point on 120 runs; dropping numeric cleanup costs 3.7 MRR
+points, and Jaccard gains 2.1 precision points but loses 8.4 MRR points against
+NormalisedComa. They describe the whole ranked list, not the top of each column.
 </p>
 <p>
 <strong>L4 is an opaque-category control, not a text-substitution one.</strong> The audit
 found that only <code>category_recode</code> changes cells on these pairs (four columns,
 20,000 cells); <code>synonym_substitute</code> and <code>translate_values</code> change
-nothing at this seed. Nine of 18 correspondences fall below 0.5 raw value overlap at L4.
+nothing at this seed. Nine of 18 correspondences fall below 0.5 raw value overlap at
+cumulative L4, but all nine were already below it at L3: none newly crosses the threshold
+at L4, and six cannot be measured because L1 gave two source columns the same name.
 The negative control should be described as recoding, and M6 should either extend the
 substitution dictionaries or add a declared recoding level.
 </p>
@@ -266,40 +300,46 @@ matcher remains outside the paired grid: 9 of 12 L0 pairs succeed and 3 fail wit
   <figcaption><strong>Figure 2.</strong> Cumulative L2, full NormalisedComa minus each
   ablation, ten seeds. Left: mean effect of each cleanup rule. Right: the per-pair
   distribution for the number/unit ablation — one dot per seed, bar is the mean. Most
-  pair-seed cells are exactly zero; Instacart products/aisles carries three full points and
-  Olist customers/sellers two thirds-points.</figcaption>
+  pair-seed cells are exactly zero; Instacart products/aisles carries three full points,
+  Olist customers/sellers two thirds-points and the prior/train split control three
+  half-points of mixed sign. The COMA-parity control is not shown: it is not a cleanup
+  ablation (Table 2 reports it with the COMA comparison).</figcaption>
 </figure>
 
 <table>
   <caption style="text-align:left;font-size:8.3pt;color:#4a565b;margin-bottom:1mm">
     <strong>Table 1.</strong> Cumulative Recovery@1 by matcher, mean over ten seeds,
-    pair-weighted. Attribution-mode means differ only at L1–L4 and are in
-    <code>evaluation/m5/summary_by_matcher.csv</code>.
+    pair-weighted, protocol v3. Attribution-mode means are in
+    <code>evaluation/m5/v3/summary_by_matcher.csv</code>. The last row is the v2 control,
+    re-run for comparison and not part of the v3 grid.
   </caption>
   <tr><th>Matcher</th><th>L0</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th></tr>
-  <tr><td>Valentine COMA</td><td>.958</td><td>.589</td><td>.486</td><td>.486</td><td>.467</td></tr>
-  <tr><td>Valentine Jaccard</td><td>.875</td><td>.706</td><td>.406</td><td>.406</td><td>.403</td></tr>
-  <tr class="hi"><td>NormalisedComa</td><td>.931</td><td>.651</td><td>.492</td><td>.492</td><td>.494</td></tr>
-  <tr><td>NormalisedComa, no cleanup</td><td>.931</td><td>.651</td><td>.461</td><td>.438</td><td>.435</td></tr>
-  <tr><td>Without case/punctuation</td><td>.931</td><td>.651</td><td>.492</td><td>.468</td><td>.465</td></tr>
-  <tr><td>Without dates</td><td>.931</td><td>.651</td><td>.492</td><td>.492</td><td>.494</td></tr>
-  <tr><td>Without numbers/units</td><td>.931</td><td>.651</td><td>.461</td><td>.461</td><td>.464</td></tr>
-  <tr><td>Without sentinels/nulls</td><td>.931</td><td>.651</td><td>.492</td><td>.492</td><td>.494</td></tr>
+  <tr><td>Valentine COMA</td><td>.958</td><td>.610</td><td>.490</td><td>.490</td><td>.462</td></tr>
+  <tr><td>Valentine Jaccard</td><td>.917</td><td>.739</td><td>.414</td><td>.414</td><td>.411</td></tr>
+  <tr class="hi"><td>NormalisedComa</td><td>.931</td><td>.668</td><td>.496</td><td>.496</td><td>.499</td></tr>
+  <tr><td>COMA-parity control (all cleanup off)</td><td>.958</td><td>.610</td><td>.490</td><td>.490</td><td>.462</td></tr>
+  <tr><td>Without case/punctuation</td><td>.931</td><td>.668</td><td>.496</td><td>.472</td><td>.469</td></tr>
+  <tr><td>Without dates</td><td>.931</td><td>.668</td><td>.496</td><td>.496</td><td>.499</td></tr>
+  <tr><td>Without numbers/units</td><td>.931</td><td>.668</td><td>.461</td><td>.461</td><td>.464</td></tr>
+  <tr><td>Without sentinels/nulls</td><td>.931</td><td>.668</td><td>.496</td><td>.496</td><td>.499</td></tr>
+  <tr><td><em>Prior: v2 Jaccard all-off variant</em></td><td>.931</td><td>.668</td><td>.461</td><td>.438</td><td>.435</td></tr>
 </table>
 
 <table>
   <caption style="text-align:left;font-size:8.3pt;color:#4a565b;margin-bottom:1mm">
     <strong>Table 2.</strong> Paired differences (full NormalisedComa minus the comparison),
-    cumulative mode, ten seeds. Src: <code>evaluation/m5/paired_differences.csv</code>.
+    cumulative mode, ten seeds, 12 pairs and 18 correspondences per seed. Src:
+    <code>evaluation/m5/v3/paired_differences.csv</code>; the prior row is from
+    <code>v3/historical_v2_control/paired_differences_historical_control.csv</code>.
   </caption>
   <tr><th>Level</th><th>Comparison</th><th>Mean</th><th>Seed range</th><th>+/0/−</th>
       <th>Corr.-weighted</th><th>Without p/a</th></tr>
-  <tr><td>L1</td><td>COMA</td><td>+6.2pp</td><td>−9.7 to +25.0</td><td>7/0/3</td><td>−2.8pp</td><td>+4.1pp</td></tr>
-  <tr class="hi"><td>L2</td><td>COMA</td><td>+0.6pp</td><td>−23.6 to +22.2</td><td>6/0/4</td><td>−8.9pp</td><td>−2.1pp</td></tr>
-  <tr><td>L2</td><td>Jaccard</td><td>+8.6pp</td><td>−2.8 to +29.2</td><td>9/0/1</td><td>+2.8pp</td><td>+4.8pp</td></tr>
-  <tr><td>L2</td><td>numbers/units off</td><td>+3.1pp</td><td>0 to +11.1</td><td>4/6/0</td><td>+2.8pp</td><td>+0.6pp</td></tr>
-  <tr><td>L4</td><td>COMA</td><td>+2.8pp</td><td>−20.8 to +22.2</td><td>6/0/4</td><td>−5.6pp</td><td>+0.3pp</td></tr>
-  <tr><td>L4</td><td>all cleanup off</td><td>+6.0pp</td><td>0 to +23.6</td><td>8/2/0</td><td>+7.2pp</td><td>+3.8pp</td></tr>
+  <tr><td>L1</td><td>COMA</td><td>+5.8pp</td><td>−5.6 to +25.0</td><td>6/0/4</td><td>−3.3pp</td><td>+3.6pp</td></tr>
+  <tr class="hi"><td>L2</td><td>COMA = parity control</td><td>+0.6pp</td><td>−23.6 to +22.2</td><td>7/0/3</td><td>−8.9pp</td><td>−2.1pp</td></tr>
+  <tr><td>L2</td><td>Jaccard</td><td>+8.2pp</td><td>−2.8 to +25.0</td><td>9/0/1</td><td>+2.2pp</td><td>+4.4pp</td></tr>
+  <tr><td>L2</td><td>numbers/units off</td><td>+3.5pp</td><td>−4.2 to +11.1</td><td>5/4/1</td><td>+3.3pp</td><td>+1.1pp</td></tr>
+  <tr><td>L4</td><td>COMA = parity control</td><td>+3.6pp</td><td>−20.8 to +22.2</td><td>8/0/2</td><td>−4.4pp</td><td>+1.2pp</td></tr>
+  <tr><td><em>L4</em></td><td><em>prior: v2 Jaccard all-off</em></td><td><em>+6.4pp</em></td><td><em>−1.4 to +23.6</em></td><td><em>7/2/1</em></td><td><em>+7.8pp</em></td><td><em>+4.2pp</em></td></tr>
 </table>
 
 <table>
@@ -310,9 +350,9 @@ matcher remains outside the paired grid: 9 of 12 L0 pairs succeed and 3 fail wit
     level; strata with no annotated positives are reported as unavailable, never as zero.
   </caption>
   <tr><th>Matcher / method</th><th>S1</th><th>S2</th><th>S3</th><th>Top-1 /71</th><th>R@3</th><th>MRR</th></tr>
-  <tr><td>Valentine COMA</td><td>.473</td><td>.667</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
-  <tr><td>Valentine Jaccard</td><td>.409</td><td>.433</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
-  <tr class="hi"><td>NormalisedComa</td><td>.527</td><td>.300</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>Valentine COMA</td><td>.482</td><td>.667</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr><td>Valentine Jaccard</td><td>.427</td><td>.433</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
+  <tr class="hi"><td>NormalisedComa</td><td>.536</td><td>.300</td><td>0</td><td>—</td><td>—</td><td>—</td></tr>
   <tr><td>Exact normalised equality</td><td>—</td><td>—</td><td>—</td><td>7</td><td>7</td><td>.099</td></tr>
   <tr><td>RapidFuzz fuzz.ratio</td><td>—</td><td>—</td><td>—</td><td>41</td><td>48</td><td>.649</td></tr>
   <tr class="hi"><td>multilingual-e5-small</td><td>—</td><td>—</td><td>—</td><td>60</td><td>65</td><td>.887</td></tr>
@@ -321,9 +361,12 @@ matcher remains outside the paired grid: 9 of 12 L0 pairs succeed and 3 fail wit
 <p class="note">
 Sample sizes: every cell in Tables 1–2 aggregates ten seeds over the pairs that succeeded
 under both matchers in that seed (12 pairs, 18 correspondences where not degenerate).
-Timing is excluded from all comparisons. The per-seed run records, ranked predictions,
-manifest with dataset checksums and package versions, and the reproduction check are in
-<code>evaluation/m5/</code>.
+Timing is excluded from all comparisons. Strict verification found all 9,600 v3 run keys
+exactly once under one protocol hash, with 0 failed runs. Per-seed manifests (code commit,
+protocol, registry, ladder and lockfile hashes, package versions, dataset checksums) are in
+<code>evaluation/m5/v3/runs/</code>; every number above is indexed to a CSV row in
+<code>evaluation/m5/v3/headline_evidence.csv</code>. The v2 release-candidate manifests are
+preserved in <code>evaluation/m5/release_candidate/</code>.
 </p>
 
 <h2>References</h2>
@@ -335,8 +378,9 @@ Discovery. ICDE 2021, pp. 468–479. DOI 10.1109/ICDE51399.2021.00047.</p>
 Approaches. VLDB 2002. DOI 10.1016/B978-155860869-6/50060-3.</p>
 <p>[3] C. Koutras et al. Valentine in Action: Matching Tabular Data at Scale. PVLDB 14(12),
 2021. https://www.vldb.org/pvldb/vol14/p2871-koutras.pdf.</p>
-<p>[4] G. Fan et al. Starmie: Semantics-aware Dataset Discovery from Data Lakes with
-Contextualized Column-based Representation Learning. PVLDB 16(7), 2023.</p>
+<p>[4] G. Fan, J. Wang, Y. Li, D. Zhang, R. J. Miller. Semantics-aware Dataset Discovery
+from Data Lakes with Contextualized Column-based Representation Learning (Starmie). PVLDB
+16(7), 2023, pp. 1726–1739. https://www.vldb.org/pvldb/vol16/p1726-fan.pdf.</p>
 <p>[5] Y. Liu, E. H. M. Pena, A. S. R. Santos, E. Wu, J. Freire. Magneto: Combining Small and
 Large Language Models for Schema Matching. PVLDB 18(8), 2025. arXiv:2412.08194.</p>
 <p>[6] M. Parciak et al. Schema Matching with Large Language Models: an Experimental Study.
@@ -355,13 +399,14 @@ Corruptions and Perturbations. ICLR 2019. arXiv:1903.12261.</p>
 https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce.</p>
 <p>[13] Instacart. Instacart Market Basket Analysis. Kaggle, version 1.
 https://www.kaggle.com/datasets/psparks/instacart-market-basket-analysis.</p>
-<p>[14] M5 evaluation protocol, declared 2026-11-23, <code>evaluation/m5/protocol.yaml</code>.
-</p>
+<p>[14] M5 evaluation protocol, v2 declared 2026-11-23
+(<code>evaluation/m5/protocol_v2.yaml</code>), v3 correction declared 2026-12-13
+(<code>evaluation/m5/protocol.yaml</code>).</p>
 </div>
 
 <p class="foot">
 Draft for review. Every number in this report traces to a CSV under
-<code>evaluation/m5/</code>; figures are regenerated by <code>uv run python -m swsn.m5_report</code>.
+<code>evaluation/m5/v3/</code>; figures are regenerated by <code>uv run python -m swsn.m5_report</code>.
 The M4 single-seed numbers are cited from <code>docs/extension.md</code>, not recomputed here.
 </p>
 

@@ -4,7 +4,7 @@
 
 Eight slides, 16:9, using the same figures as the report. The deck is generated rather
 than hand-edited so that a number cannot drift away from the CSV it comes from: every
-figure is rebuilt from ``evaluation/m5/all_runs.csv`` at build time.
+figure is rebuilt from ``evaluation/m5/v3/all_runs.csv`` at build time.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pptx.util import Emu, Inches, Pt
 from .m5_report import ablation_pairs_figure, recovery_figure
 
 OUT = Path("reports/Valentine_M5_deck.pptx")
-RESULTS = Path("evaluation/m5")
+RESULTS = Path("evaluation/m5/v3")
 INK = RGBColor(0x17, 0x2B, 0x3A)
 MUTED = RGBColor(0x43, 0x5A, 0x69)
 TEAL = RGBColor(0x00, 0x6C, 0x66)
@@ -34,7 +34,7 @@ SLIDES = [
         "subtitle": "Ten seeds, eight matcher configurations, and a Portuguese–English retrieval case",
         "bullets": [
             "M5 of the SWSN 2026/27 project · Ashley Jurga, Paweł Laszczyk, Jakub Laskowski, Jakub Górniak",
-            "13 December 2026 — submission draft",
+            "13 December 2026 — submission draft, corrected under protocol v3",
         ],
         "style": "title",
     },
@@ -42,9 +42,9 @@ SLIDES = [
         "title": "What one seed was hiding",
         "bullets": [
             "M4, seed 42: NormalisedComa 51.4% vs COMA 48.6% at cumulative L2; numeric cleanup worth 8.3 points.",
-            "M5, seeds 42–51: the same comparison averages +0.6 points, ranges −23.6 to +22.2, and changes sign in 4 of 10 seeds.",
-            "The numeric-cleanup effect shrinks to 3.1 points and appears in 5 of 120 pair-seed cells.",
-            "Against Jaccard the advantage is stable: +8.6 points, positive in nine seeds.",
+            "M5, seeds 42–51: the same comparison averages +0.6 points, ranges −23.6 to +22.2, and is negative in 3 of 10 seeds.",
+            "The numeric-cleanup effect shrinks to 3.5 points and appears in 8 of 120 pair-seed cells.",
+            "Against Jaccard the advantage is stable: +8.2 points, positive in nine seeds.",
         ],
         "note": "Seed variation does not erase every finding: it makes the COMA headline unstable and leaves other comparisons/diagnostics assessable.",
     },
@@ -52,13 +52,13 @@ SLIDES = [
         "title": "Design: one draw is not an effect",
         "bullets": [
             "12 documented table pairs × L0–L4 × 2 modes (attribution, cumulative) = 9,600 run records.",
-            "8 configurations: COMA, Jaccard, NormalisedComa, four leave-one-out variants, all cleanup off.",
+            "8 configurations: COMA, Jaccard, NormalisedComa, four leave-one-out variants, and a COMA-parity control.",
             "One seed value drives row sampling, corruption and value sampling; every matcher sees the same tables within a seed.",
             "Protocol declared before the runs. M4 reproduced exactly first: 420 rows per mode, 22/22 score columns equal.",
             "Ranked predictions retained for Precision@top 10%, MRR and recall at ground-truth size.",
-            "All-cleanup-off is not Valentine COMA: it uses Jaccard plus median-positive filtering; COMA uses TF-IDF plus bidirectional best-match selection.",
+            "Protocol v3: the all-cleanup-off control now uses COMA's TF-IDF scorer and bidirectional selection; it matched Valentine COMA in all 1,200 runs.",
         ],
-        "note": "M6 should review whether a separate COMA-parity control is needed.",
+        "note": "The v2 all-off variant kept Jaccard and median filtering, so it was a cleanup ablation, not a COMA control (prior +3.5pp at L2).",
     },
     {
         "title": "Recovery by level, ten seeds",
@@ -69,13 +69,13 @@ SLIDES = [
         "title": "Paired differences: what survives",
         "table": [
             ["Level", "vs", "Mean", "Seed range", "+/0/−", "Corr.-weighted"],
-            ["L1", "COMA", "+6.2pp", "−9.7 … +25.0", "7/0/3", "−2.8pp"],
-            ["L2", "COMA", "+0.6pp", "−23.6 … +22.2", "6/0/4", "−8.9pp"],
-            ["L2", "Jaccard", "+8.6pp", "−2.8 … +29.2", "9/0/1", "+2.8pp"],
-            ["L2", "numbers/units off", "+3.1pp", "0 … +11.1", "4/6/0", "+2.8pp"],
-            ["L4", "all cleanup off", "+6.0pp", "0 … +23.6", "8/2/0", "+7.2pp"],
+            ["L1", "COMA", "+5.8pp", "−5.6 … +25.0", "6/0/4", "−3.3pp"],
+            ["L2", "COMA = parity control", "+0.6pp", "−23.6 … +22.2", "7/0/3", "−8.9pp"],
+            ["L2", "Jaccard", "+8.2pp", "−2.8 … +25.0", "9/0/1", "+2.2pp"],
+            ["L2", "numbers/units off", "+3.5pp", "−4.2 … +11.1", "5/4/1", "+3.3pp"],
+            ["L4", "COMA = parity control", "+3.6pp", "−20.8 … +22.2", "8/0/2", "−4.4pp"],
         ],
-        "note": "Pair-weighted and correspondence-weighted rules disagree at L2: COMA is ahead per correspondence.",
+        "note": "Pair-weighted and correspondence-weighted rules disagree at L2: COMA is ahead per correspondence. Src: evaluation/m5/v3/paired_differences.csv.",
     },
     {
         "title": "The ablation effect is real but sparse",
@@ -103,6 +103,7 @@ SLIDES = [
             "Numeric cleanup helps on specific pairs, not on average across the grid.",
             "L4 is an opaque-category control here: synonym and translation operators changed nothing.",
             "Translation retrieval is a label-level capability; the column-level variant remains inconclusive.",
+            "Cleanup alone relative to COMA is not isolated: the parity control equals COMA, so NormalisedComa − COMA mixes scorer, selection and cleanup.",
             "Next: a third dataset, a second language pair, and a semantic score with a specificity term.",
         ],
     },

@@ -23,7 +23,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-OUT = Path("evaluation/m5")
+# Protocol v3 results (corrected COMA-parity control); v2 evidence is in release_candidate/.
+OUT = Path("evaluation/m5/v3")
 FIGURES = Path("reports/figures")
 LEVELS = ["L0", "L1", "L2", "L3", "L4"]
 LEVEL_LABELS = ["L0\nOriginal", "L1\nHeaders", "L2\nFormats", "L3\nNoise", "L4\nMeaning"]
@@ -42,8 +43,11 @@ ABLATIONS = (
     ("normalised_coma_without_dates", "Dates"),
     ("normalised_coma_without_numbers_and_units", "Numbers/units"),
     ("normalised_coma_without_sentinels_and_nulls", "Sentinels/nulls"),
-    ("normalised_coma_no_cleanup", "All cleanup off"),
 )
+# normalised_coma_no_cleanup is not a cleanup ablation under protocol v3: it is the
+# COMA-parity control, so "full minus it" is the NormalisedComa-versus-COMA difference,
+# which moves the scorer and selection as well as the cleanup. It is reported with the
+# COMA comparison, not in this figure.
 
 
 def _save(fig, out: Path, dpi: int = 200) -> None:
@@ -178,14 +182,19 @@ def ablation_pairs_figure(runs: pd.DataFrame, out: Path) -> Path:
         _bar_style(ax, "Which pairs carry it: numbers/units",
                    "Recovery@1 lost (percentage points)",
                    formatter=lambda value, _: f"{value:.0f}")
-        ax.set_xlim(-5, 105)
+        # A pair-seed cell can be negative (the ablation recovers more); never clip it.
+        lowest = float(detail["recovery_at_1"].min()) * 100
+        ax.set_xlim(min(-5.0, lowest - 8.0), 105)
+        if lowest < 0:
+            ax.axvline(0, color="#b7c6c2", linewidth=0.8, zorder=1)
         ax.text(0.99, 0.94, "dots: one per seed · bar: mean",
                 transform=ax.transAxes, ha="right", va="top", fontsize=9, color=MUTED)
 
     fig.tight_layout(rect=(0, .08, 1, .96))
     fig.text(.5, .01, "Cumulative L2, ten seeds. Difference is full NormalisedComa minus the "
-             "ablation, over common pairs. Most pair-seed cells are exactly 0, so the mean "
-             "is small even where the effect is a full 1.0.",
+             "ablation, over common pairs; a negative cell means the ablation recovered "
+             "more. Most pair-seed cells are exactly 0, so the mean is small even where "
+             "the effect is a full 1.0.",
              color=MUTED, fontsize=9, ha="center")
     _save(fig, out)
     plt.close(fig)
