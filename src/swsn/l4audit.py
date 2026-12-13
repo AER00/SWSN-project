@@ -166,7 +166,7 @@ def _summary(correspondences: pd.DataFrame) -> dict:
     """Counts behind the L4 claim, overall and per stratum."""
     def counts(cell: pd.DataFrame) -> dict:
         return {
-            "n": int(len(cell)),
+            "n": len(cell),
             "measurable": int((~cell["unmeasurable"]).sum()),
             "below_threshold_l3": int(cell["below_threshold_l3"].fillna(False).sum()),
             "below_threshold_l4": int(cell["below_threshold_l4"].fillna(False).sum()),

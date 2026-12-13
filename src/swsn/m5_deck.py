@@ -34,7 +34,7 @@ SLIDES = [
         "subtitle": "Ten seeds, eight matcher configurations, and a Portuguese–English retrieval case",
         "bullets": [
             "M5 of the SWSN 2026/27 project · Ashley Jurga, Paweł Laszczyk, Jakub Laskowski, Jakub Górniak",
-            "23 November 2026 — draft deck",
+            "13 December 2026 — submission draft",
         ],
         "style": "title",
     },
@@ -46,7 +46,7 @@ SLIDES = [
             "The numeric-cleanup effect shrinks to 3.1 points and appears in 5 of 120 pair-seed cells.",
             "Against Jaccard the advantage is stable: +8.6 points, positive in nine seeds.",
         ],
-        "note": "The M4 direction survives against Jaccard. Against COMA it was one draw.",
+        "note": "Seed variation does not erase every finding: it makes the COMA headline unstable and leaves other comparisons/diagnostics assessable.",
     },
     {
         "title": "Design: one draw is not an effect",
@@ -56,7 +56,9 @@ SLIDES = [
             "One seed value drives row sampling, corruption and value sampling; every matcher sees the same tables within a seed.",
             "Protocol declared before the runs. M4 reproduced exactly first: 420 rows per mode, 22/22 score columns equal.",
             "Ranked predictions retained for Precision@top 10%, MRR and recall at ground-truth size.",
+            "All-cleanup-off is not Valentine COMA: it uses Jaccard plus median-positive filtering; COMA uses TF-IDF plus bidirectional best-match selection.",
         ],
+        "note": "M6 should review whether a separate COMA-parity control is needed.",
     },
     {
         "title": "Recovery by level, ten seeds",

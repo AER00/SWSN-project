@@ -23,7 +23,10 @@ This is our SWSN 2026/27 course project. We use [Olist](https://www.kaggle.com/d
 - [Report draft (PDF)](reports/milestone5-report.pdf) and its [editable source](reports/milestone5-report.html).
 - [Presentation](reports/Valentine_M5_deck.pptx).
 - [Repeated-seed benchmark and Portuguese–English retrieval](docs/m5.md) explains the ten-seed design, the paired comparison rules, and the translation experiment.
+- [M5 finish plan](docs/M5-finish-plan.md) records the required no-cleanup COMA-equivalence check and remaining review/submission gates.
 - [M5 protocol](evaluation/m5/protocol.yaml) was declared before the runs.
+- [Isolated corrected pilot](evaluation/m5/pilot_v2) covers three pairs at seed 42 in both modes.
+- [Historical M4 reproduction](evaluation/m5/m4_reproduction_check.csv) confirms exact identity and shared-score equality.
 - [Summary tables](evaluation/m5) — matcher means, strata, paired differences, secondary metrics, and the L4 audit.
 - [Repeated-seed recovery](reports/figures/m5_recovery.svg) and [per-pair ablation](reports/figures/m5_ablation_pairs.svg).
 

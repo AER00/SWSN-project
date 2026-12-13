@@ -21,8 +21,11 @@ Design decisions that matter:
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import Counter
+
+logger = logging.getLogger(__name__)
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -247,8 +250,14 @@ def run_pair(
             try:
                 warm = build_matcher(matcher_id, (matcher_params or {}).get(matcher_id))
                 run_matcher([df_b_full, df_a_full], warm, [table_b, table_a])
-            except Exception:  # noqa: BLE001 - a failed warm-up is not a result
-                pass
+            except Exception as exc:  # noqa: BLE001 - a failed warm-up is not a result
+                logger.warning(
+                    "warm-up failed for pair=%s/%s matcher=%s: %s",
+                    table_a,
+                    table_b,
+                    matcher_id,
+                    exc,
+                )
 
     runs: list[PairRun] = []
     for level in levels:

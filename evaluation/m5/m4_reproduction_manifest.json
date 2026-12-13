@@ -1,0 +1,25 @@
+{
+  "historical_commit": "109d5e0027c9e36d4fe3dfcd4fbcc0f1b1686c78",
+  "historical_runner": "python -m swsn.run_benchmark --extension --protocol evaluation/protocol.yaml --datasets olist instacart --modes attribution cumulative --out <isolated-output>",
+  "seed": 42,
+  "reference": "evaluation/m4/results_attribution.csv and evaluation/m4/results_cumulative.csv",
+  "comparison": "evaluation/m5/m4_reproduction_check.csv",
+  "isolated_output": "session-state m4-historical-output",
+  "expected": {
+    "rows_per_mode": 420,
+    "shared_score_columns": 22
+  },
+  "observed": {
+    "rows_per_mode": 420,
+    "identity_equal": true,
+    "compared_columns": 22,
+    "differing_columns": 0
+  },
+  "timing": "excluded",
+  "historical_packages": {
+    "valentine": "1.1.0",
+    "pandas": "3.1.0",
+    "rapidfuzz": "3.14.6",
+    "pyyaml": "6.0.3"
+  }
+}

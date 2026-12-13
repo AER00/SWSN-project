@@ -364,7 +364,12 @@ def stratum_summary(runs: pd.DataFrame) -> pd.DataFrame:
     an evaluated slice stays empty rather than being reported as zero.
     """
     usable = _usable(runs)
-    strata = [c.removeprefix("n_gt_") for c in usable.columns if c.startswith("n_gt_")]
+    strata = [
+        stratum
+        for stratum in ("S1", "S2", "S3")
+        if f"n_gt_{stratum}" in usable.columns
+        and f"recovery_at_1_{stratum}" in usable.columns
+    ]
     rows = []
     for (mode, level, matcher), cell in usable.groupby(["mode", "level", "matcher"]):
         for stratum in strata:

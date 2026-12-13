@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="230" viewBox="0 0 1100 230" role="img" aria-labelledby="title desc">
+  <title id="title">M5 benchmark pipeline</title>
+  <desc id="desc">Pinned datasets and protocol feed sampling, corruption, matching, scoring, and verification outputs.</desc>
+  <rect width="1100" height="230" fill="#f5f8f7"/>
+  <g fill="#ffffff" stroke="#006c66" stroke-width="2">
+    <rect x="20" y="55" width="150" height="120" rx="10"/>
+    <rect x="220" y="55" width="150" height="120" rx="10"/>
+    <rect x="420" y="55" width="150" height="120" rx="10"/>
+    <rect x="620" y="55" width="150" height="120" rx="10"/>
+    <rect x="820" y="55" width="150" height="120" rx="10"/>
+  </g>
+  <g stroke="#435a69" stroke-width="3" fill="none" marker-end="url(#arrow)">
+    <path d="M170 115 H220"/>
+    <path d="M370 115 H420"/>
+    <path d="M570 115 H620"/>
+    <path d="M770 115 H820"/>
+  </g>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#435a69"/></marker></defs>
+  <g fill="#172b3a" font-family="Arial,sans-serif" text-anchor="middle">
+    <text x="95" y="100" font-size="20" font-weight="700">Pinned inputs</text>
+    <text x="95" y="128" font-size="14">Olist + Instacart</text>
+    <text x="295" y="100" font-size="20" font-weight="700">Sample</text>
+    <text x="295" y="128" font-size="14">seeds 42–51</text>
+    <text x="495" y="100" font-size="20" font-weight="700">Corrupt</text>
+    <text x="495" y="128" font-size="14">L0–L4, 2 modes</text>
+    <text x="695" y="100" font-size="20" font-weight="700">Match</text>
+    <text x="695" y="128" font-size="14">8 configurations</text>
+    <text x="895" y="100" font-size="20" font-weight="700">Verify</text>
+    <text x="895" y="128" font-size="14">keys + metrics</text>
+  </g>
+  <g fill="#435a69" font-family="Arial,sans-serif" text-anchor="middle" font-size="13">
+    <text x="95" y="205">checksums + registry</text>
+    <text x="295" y="205">join key + fixed slice</text>
+    <text x="495" y="205">same draws across matchers</text>
+    <text x="695" y="205">ranked predictions</text>
+    <text x="895" y="205">denominators + provenance</text>
+  </g>
+</svg>

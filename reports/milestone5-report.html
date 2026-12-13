@@ -44,7 +44,7 @@
 <h1>Valentine on messy Kaggle tables</h1>
 <p class="sub">Milestone 5 — repeated-seed benchmark and a Portuguese–English retrieval case ·
 SWSN 2026/27 · Ashley Jurga, Paweł Laszczyk, Jakub Laskowski, Jakub Górniak ·
-draft of 23 November 2026</p>
+submission draft of 13 December 2026</p>
 
 <div class="kpi">
   <div><div class="v">10</div><div class="l">seeds, 42–51, each driving sampling, corruption and value sampling</div></div>
@@ -134,10 +134,14 @@ pair are discarded; the median filter, the 50/50 weights, the name score and the
 <p>
 The M5 grid adds an eighth configuration, NormalisedComa with all four switches off, to
 separate "values are normalised" from "the scorer, filter and weights differ from COMA".
-The four leave-one-out variants remain. Table A is corrupted, table B stays clean, and
-ground truth is passed through the rename map so a header change does not look like a
-matcher failure. Each configuration sees exactly the same sampled and corrupted tables
-within a seed.
+The four leave-one-out variants remain. For every pair, table A is the <strong>source
+table</strong> containing the column to be matched: it is sampled and then corrupted.
+Table B is the <strong>target table</strong>: it stays unchanged and supplies the clean
+candidate column names and values. The matching operation is therefore A-to-B, with table
+A's source columns ranked against table B's target columns. Ground truth is passed through
+the rename map so a header change does not look like a matcher failure. Each configuration
+sees exactly the same sampled and corrupted source table and clean target table within a
+seed.
 </p>
 <p>
 The retrieval diagnostic prepares labels by replacing underscores with spaces and
@@ -179,7 +183,7 @@ columns equal exactly.
 <h2><span class="n">6</span>Outcomes and conclusions</h2>
 <p>
 <strong>The M4 lead over COMA does not survive as a stable effect.</strong> Across ten
-seeds, cumulative-L2 Recovery@1 is .492 for NormalisedComa and .486 for COMA: a mean
+seeds, cumulative-L2 Recovery@1 is .496 for NormalisedComa and .490 for COMA: a mean
 paired difference of +0.6 points whose per-seed value ranges from −23.6 to +22.2 and
 changes sign in four of ten seeds. Under correspondence weighting COMA is ahead by 8.9
 points, the same direction M4 saw (9 of 18 against 8 of 18). NormalisedComa's stable
@@ -214,16 +218,19 @@ The negative control should be described as recoding, and M6 should either exten
 substitution dictionaries or add a declared recoding level.
 </p>
 <p>
-<strong>Translation is where the embedding earns its place.</strong> multilingual-e5-small
-retrieves 60 of 71 category translations at top-1, against 41 for RapidFuzz and 7 for exact
-equality, with MRR .887; independent shuffling drops it to 0 of 71, so the result comes from
-the label text. At the column level, however, the semantic score adds no rank improvement:
-both documented targets already rank first and second at L0, and at cumulative L2 the
-English category stays third. The unrelated payment-type distractor scores 0.85 against
-0.91 for the true translation, which suggests the column-level score largely detects "is a
-category" rather than "is the same category". Per the protocol's gate, the label-level
-result is reported and the column-level variant is an inconclusive follow-up, not a
-capability claim.
+<strong>Semantic translation matching finds value-level similarities but does not improve
+the schema match.</strong> We tried the pinned <code>multilingual-e5-small</code> encoder
+both for direct Portuguese–English label retrieval and as an experimental instance-signal
+within NormalisedComa. It retrieves 60 of 71 category translations at top-1, against 41
+for RapidFuzz and 7 for exact equality, with MRR .887; independent shuffling drops it to
+0 of 71, so the label-retrieval result comes from the text rather than row alignment. At
+the column level, however, the semantic score adds no rank improvement: both documented
+targets already rank first and second at L0, and at cumulative L2 the English category
+stays third. The unrelated payment-type distractor scores 0.85 against 0.91 for the true
+translation, which suggests that the column score largely detects "is a category" rather
+than "is the same category". Per the protocol, the value-level retrieval remains a useful
+separate result, while the column-level variant is inconclusive and was not adopted into
+the core matcher.
 </p>
 <p>
 <strong>What remains for M6.</strong> The paired design supports statements about these
@@ -237,6 +244,13 @@ matcher remains outside the paired grid: 9 of 12 L0 pairs succeed and 3 fail wit
 
 <div class="pagebreak"></div>
 <h2><span class="n">7</span>Figures and tables</h2>
+
+<figure>
+  <img src="figures/m5_pipeline.svg" alt="M5 benchmark pipeline">
+  <figcaption><strong>Figure 0.</strong> Pipeline from pinned data and protocol through
+  join-aware or fixed-slice sampling, the L0–L4 corruption ladder, eight matcher
+  configurations, ranked scoring and strict key/provenance verification.</figcaption>
+</figure>
 
 <figure>
   <img src="figures/m5_recovery.svg" alt="Recovery@1 by ladder level across ten seeds">

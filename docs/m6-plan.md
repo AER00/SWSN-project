@@ -37,6 +37,7 @@ Each handoff should include the issue, reviewed commit, command or calculation, 
 3. For an unchanged M5 core grid, reconcile all 9,600 keys over seeds 42–51, 12 pairs, five levels, eight matchers and two modes. Check raw results, prediction files and version metadata per seed. Report successful, failed and ineligible rows, nonempty/disjoint split inputs, traps, degeneracy and ambiguity.
 4. Compare to the submitted M5 bundle. Check cumulative L2 Recovery@1 under both weighting rules, both dataset slices, the paired differences, the ablation effect, the S3/S4 counts and secondary metrics. Compare L4, DistributionBased and the translation cases to their expected outputs. Report any allowed tolerance and whether it applies to scores or elapsed time.
 5. For a mismatch, save a minimal repro with exact inputs and identify the first divergent stage. Paweł reviews method changes, Górniak reviews diagnostics, and Ashley checks whether the documented clean-checkout setup needs an update.
+6. Review whether the all-cleanup-off NormalisedComa control is intended to match Valentine COMA. They currently use different instance signals (Jaccard versus TF-IDF) and candidate selection (median-positive filtering versus COMA's bidirectional best-match selection), so the control is not a COMA-equivalence test. Decide whether to retain it as a cleanup ablation or add a separate parity control; do not describe the current comparison as isolating cleanup alone.
 
 Run the entry points from the reviewed checkout. Use a separate output directory for comparisons with the M5 archive, and use the exact diagnostic commands from the accepted M5 runbook.
 
@@ -85,11 +86,19 @@ uv run --locked python -m swsn.m5 --out "$m6_rerun_dir" summarize
 
 ## 4. Optional work for the 17 December scope decision
 
+M5 already demonstrated that multilingual embeddings find Portuguese–English label
+translations: E5 achieved 60/71 top-1 retrieval. M5 also tested the embedding as an
+instance signal in a column-level matcher and found that it did not improve rank, while
+a payment-type distractor remained semantically similar to the true category. The optional
+M6 work should preserve this distinction: label retrieval is an independent diagnostic,
+while any core-matcher integration is a separate experiment requiring predeclared
+specificity and a reviewed benchmark improvement.
+
 | Candidate | Owner and reviewer | Acceptance before inclusion |
 | --- | --- | --- |
 | [#39 Third documented dataset](https://github.com/AER00/SWSN-project/issues/39) | Paweł, reviewed by Górniak | Licensed, versioned inputs and independently documented positives and negatives. Frozen sampling and strata, reproducible run, and separate per-dataset results. |
-| [#40 Second translation case](https://github.com/AER00/SWSN-project/issues/40) | Laskowski, reviewed by Ashley | Independent mapping, frozen lexical and embedding runs, mapping-preserved shuffle, exact rank denominators and a documented limitation. |
-| [#41 Semantic column specificity](https://github.com/AER00/SWSN-project/issues/41) | Górniak, reviewed by Laskowski | Prespecified method, targets, distractors and comparison. Include true-target ranks and false positives with the same candidate sets. |
+| [#40 Second translation case](https://github.com/AER00/SWSN-project/issues/40) | Laskowski, reviewed by Ashley | Independent mapping, frozen lexical and embedding runs, mapping-preserved shuffle, exact rank denominators and a documented limitation. This remains a label-retrieval study unless M6 also approves a separate integration experiment. |
+| [#41 Semantic column specificity](https://github.com/AER00/SWSN-project/issues/41) | Górniak, reviewed by Laskowski | Determine whether a predeclared specificity adjustment can distinguish true translated targets from distractors and preserve ranks. Evidence must include false positives and true-target ranks. Do not merge it into the core matcher unless a separately reviewed benchmark shows a material improvement. |
 | [#42 Reproducibility hardening](https://github.com/AER00/SWSN-project/issues/42) | Ashley, reviewed by Paweł | Focused regressions for measured M5 failures and a repeatable, documented clean run. Keep solver experiments traceable and separate from the benchmark comparison. |
 
 The #21 decision should record the reason, reviewer, evidence deadline and affected report claims. If a result is incomplete or inconclusive at freeze, move the remaining work to future directions and include only results the reviewer can substantiate.

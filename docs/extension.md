@@ -109,13 +109,13 @@ changes and switch off individual rules. The measured baseline is the installed
 Valentine COMA with instance matching enabled. [Do and Rahm, VLDB 2002](https://www.vldb.org/conf/2002/S17P03.pdf) ·
 [Koutras et al., ICDE 2021](https://arxiv.org/abs/2010.07386)
 
-> **M5 update (23 November 2026).** These numbers come from one seed. Repeating the grid
-> over ten seeds (42–51) changes the reading: the cumulative-L2 lead over COMA is +0.6
-> points on average, but the per-seed difference ranges from −23.6 to +22.2 and changes
-> sign in four seeds, and the numeric-cleanup effect is 3.1 points rather than 8.3, carried
-> by five of 120 pair-seed cells. The single-seed values below are kept as the M4 record,
-> not as the current claim. See [the M5 write-up](m5.md) and the
-> [M5 protocol](../evaluation/m5/protocol.yaml).
+> **M5 update (13 December 2026).** The corrected v2 protocol repeated the same twelve
+> pairs over ten seeds (42–51). At cumulative L2, the cumulative pair-weighted lead over
+> COMA is +0.6 points on average, but the per-seed difference ranges from −23.6 to +22.2
+> and changes sign in four seeds. The numeric-cleanup effect shrinks to 3.1 points and is
+> carried by five of 120 pair-seed cells. The single-seed values below remain M4 history,
+> not the corrected M5 claim. See [the M5 write-up](m5.md), [M5 protocol](../evaluation/m5/protocol.yaml),
+> and [M5 release evidence](../evaluation/m5/release_candidate/).
 
 The COMA comparison changes value scoring and candidate selection as well as
 preprocessing. The ablations measure what happens when one cleanup step is

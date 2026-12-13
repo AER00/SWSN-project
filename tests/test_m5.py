@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from swsn.benchmark import run_pair
-from swsn.m5 import paired_differences, secondary_metrics, summary_by_matcher
+from swsn.m5 import paired_differences, secondary_metrics, stratum_summary, summary_by_matcher
 from swsn.probe import build_matcher, load_protocol
 from swsn.run_benchmark import _extension_matchers
 
@@ -17,7 +17,7 @@ def test_m5_protocol_parses_and_declares_ten_seeds_first():
     protocol = load_protocol(M5)
     assert protocol["version"] >= 1
     assert protocol["seeds"] == list(range(42, 52))
-    assert protocol["status"] == "provisional"
+    assert protocol["status"] == "corrected"
 
 
 def test_grid_is_the_declared_size():
@@ -129,6 +129,34 @@ def test_summary_averages_over_seeds_and_excludes_degenerate_recovery():
     assert summary.iloc[0]["mean"] == pytest.approx(0.5)  # seed means 1.0 and 0.0
     assert summary.iloc[0]["min"] == 0.0
     assert summary.iloc[0]["max"] == 1.0
+
+
+def test_stratum_summary_counts_declared_positive_strata_with_ambiguity():
+    rows = [
+        {
+            "seed": 42,
+            "pair_id": "p1",
+            "matcher": "normalised_coma",
+            "mode": "cumulative",
+            "level": "L2",
+            "status": "ok",
+            "n_gt": 2,
+            "n_gt_S1": 2,
+            "n_gt_S2": 1,
+            "n_gt_ambiguous": 1,
+            "recovery_at_1_S1": 1.0,
+            "recovery_at_1_S2": 0.0,
+            "recovery_at_1_degenerate": False,
+        }
+    ]
+    summary = stratum_summary(pd.DataFrame(rows))
+    s1 = summary[(summary["stratum"] == "S1")].iloc[0]
+    s2 = summary[(summary["stratum"] == "S2")].iloc[0]
+    assert s1["available"]
+    assert s1["n_gt"] == 2
+    assert s1["recovery"] == 1.0
+    assert s2["available"]
+    assert s2["recovery"] == 0.0
 
 
 def test_predictions_are_ranked_per_source_and_flagged():
