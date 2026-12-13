@@ -1,0 +1,209 @@
+{
+  "runs": 9600,
+  "predictions": 49201,
+  "failed": 0,
+  "recovery_at_1_ineligible": 0,
+  "recovery_at_3_ineligible": 2400,
+  "runs_with_ambiguous_positives": 2120,
+  "runs_with_ambiguous_traps": 440,
+  "trap_hits": 1107,
+  "trap_count_across_runs": 2400,
+  "s3_correspondence_count_across_runs": 800,
+  "checks": [
+    {
+      "check": "grid_check",
+      "pass": true,
+      "rows": 11
+    },
+    {
+      "check": "coma_parity_check",
+      "pass": true,
+      "rows": 1200
+    },
+    {
+      "check": "summary_by_matcher",
+      "pass": true,
+      "rows": 80
+    },
+    {
+      "check": "paired_differences",
+      "pass": true,
+      "rows": 70
+    },
+    {
+      "check": "strata",
+      "pass": true,
+      "rows": 240
+    },
+    {
+      "check": "secondary_metrics",
+      "pass": true,
+      "rows": 80
+    },
+    {
+      "check": "one_to_one_metrics",
+      "pass": true,
+      "rows": 80
+    },
+    {
+      "check": "sampling_summary",
+      "pass": true,
+      "rows": 12
+    },
+    {
+      "check": "denominators",
+      "pass": true,
+      "rows": 80
+    },
+    {
+      "check": "headline_evidence",
+      "pass": true,
+      "rows": 205
+    },
+    {
+      "check": "seed=42",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=43",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=44",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=45",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=46",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=47",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=48",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=49",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=50",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "seed=51",
+      "pass": true,
+      "different_manifest_fields": []
+    },
+    {
+      "check": "distribution_based.csv (coverage and outcomes)",
+      "pass": true,
+      "rows": 12
+    },
+    {
+      "check": "distribution_based.csv (excluding corrected split)",
+      "pass": true,
+      "rows": 11
+    },
+    {
+      "check": "l4_changes.csv",
+      "pass": true,
+      "rows": 408
+    },
+    {
+      "check": "l4_correspondences.csv",
+      "pass": true,
+      "rows": 18
+    },
+    {
+      "check": "semantic_case.csv",
+      "pass": true,
+      "rows": 12
+    },
+    {
+      "check": "translation_exact_normalised_equality.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_exact_normalised_equality_order_invariant42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_exact_normalised_equality_shuffled42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_multilingual_e5.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_multilingual_e5_order_invariant42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_multilingual_e5_shuffled42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_rapidfuzz_fuzz_ratio.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_rapidfuzz_fuzz_ratio_order_invariant42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "translation_rapidfuzz_fuzz_ratio_shuffled42.csv",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "exact_normalised_equality order invariance",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "rapidfuzz_fuzz_ratio order invariance",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "multilingual_e5 order invariance",
+      "pass": true,
+      "rows": 71
+    },
+    {
+      "check": "prediction counts by run key",
+      "pass": true,
+      "rows": 9600
+    },
+    {
+      "check": "split input disjointness",
+      "pass": true,
+      "rows": 10
+    }
+  ]
+}

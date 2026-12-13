@@ -67,3 +67,7 @@ reports/*.toc
 !evaluation/m5/v3/historical_v2_control/grid_check.csv
 # v3 diagnostics (L4 audit, DistributionBased, translation, column follow-up)
 !evaluation/m5/v3/diagnostics/*.csv
+# M6 reconciliation and compact diagnostic evidence.
+!evaluation/m6/dataset_l2.csv
+!evaluation/m6/split_inputs.csv
+!evaluation/m6/diagnostics/*.csv

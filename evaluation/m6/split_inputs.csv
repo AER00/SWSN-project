@@ -1,0 +1,11 @@
+pair_id,seed,rows_a,rows_b,overlapping_keys
+instacart_prior__train,42,50920,53018,0
+instacart_prior__train,43,49941,52345,0
+instacart_prior__train,44,50256,52928,0
+instacart_prior__train,45,49850,53010,0
+instacart_prior__train,46,50267,52837,0
+instacart_prior__train,47,50819,53601,0
+instacart_prior__train,48,50500,51948,0
+instacart_prior__train,49,50559,52845,0
+instacart_prior__train,50,50143,52364,0
+instacart_prior__train,51,50540,52205,0
