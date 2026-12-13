@@ -1,0 +1,43 @@
+{
+  "seed": 42,
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "max_rows": 5000,
+  "levels": {
+    "L0": {
+      "NormalisedComa": {
+        "recovery_at_2": 1.0,
+        "portuguese_rank": 1,
+        "english_rank": 2,
+        "english_in_filtered_output": true,
+        "distractor_rank": 3,
+        "distractor_semantic": null
+      },
+      "SemanticComa": {
+        "recovery_at_2": 1.0,
+        "portuguese_rank": 1,
+        "english_rank": 2,
+        "english_in_filtered_output": true,
+        "distractor_rank": 3,
+        "distractor_semantic": 0.8520354266746278
+      }
+    },
+    "cumulative L2": {
+      "NormalisedComa": {
+        "recovery_at_2": 0.5,
+        "portuguese_rank": 1,
+        "english_rank": 3,
+        "english_in_filtered_output": true,
+        "distractor_rank": 2,
+        "distractor_semantic": null
+      },
+      "SemanticComa": {
+        "recovery_at_2": 0.5,
+        "portuguese_rank": 1,
+        "english_rank": 3,
+        "english_in_filtered_output": true,
+        "distractor_rank": 2,
+        "distractor_semantic": 0.8518081074100039
+      }
+    }
+  }
+}

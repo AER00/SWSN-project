@@ -1,0 +1,43 @@
+{
+  "labels": 71,
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "commit_hash": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "shuffle_seed": 42,
+  "control": "order_invariance",
+  "results": [
+    {
+      "method": "exact_normalised_equality",
+      "n": 71,
+      "top1": 7,
+      "top1_rate": 0.09859154929577464,
+      "recall_at_3": 7,
+      "recall_at_3_rate": 0.09859154929577464,
+      "mrr": 0.09859154929577464,
+      "ties_at_top": 0,
+      "misses": 64
+    },
+    {
+      "method": "rapidfuzz_fuzz_ratio",
+      "n": 71,
+      "top1": 41,
+      "top1_rate": 0.5774647887323944,
+      "recall_at_3": 48,
+      "recall_at_3_rate": 0.676056338028169,
+      "mrr": 0.6493514643698088,
+      "ties_at_top": 2,
+      "misses": 0
+    },
+    {
+      "method": "multilingual_e5",
+      "n": 71,
+      "top1": 60,
+      "top1_rate": 0.8450704225352113,
+      "recall_at_3": 65,
+      "recall_at_3_rate": 0.9154929577464789,
+      "mrr": 0.8871674491392803,
+      "ties_at_top": 0,
+      "misses": 0
+    }
+  ]
+}

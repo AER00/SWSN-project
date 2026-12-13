@@ -1,0 +1,26 @@
+{
+  "seed": 42,
+  "versions": {
+    "valentine": "1.1.0",
+    "pulp": "4.2.0",
+    "cbcbox": "2.929",
+    "pandas": "3.1.0"
+  },
+  "pairs_attempted": 12,
+  "pairs_ok": 9,
+  "pairs_error": 3,
+  "errors": [
+    {
+      "pair_id": "olist_orders__payments",
+      "error": "PulpSolverError: Pulp: Error while trying to execute, use msg=True for more details/Users/jakubgorniak/Desktop/SEM_7/SWSN/SWSN-project/.venv/lib/python3.13/site-packages/cbcbox/cbc_dist/bin/cbc"
+    },
+    {
+      "pair_id": "olist_orders__items",
+      "error": "PulpSolverError: Pulp: Error while trying to execute, use msg=True for more details/Users/jakubgorniak/Desktop/SEM_7/SWSN/SWSN-project/.venv/lib/python3.13/site-packages/cbcbox/cbc_dist/bin/cbc"
+    },
+    {
+      "pair_id": "olist_orders__customers",
+      "error": "PulpSolverError: Pulp: Error while trying to execute, use msg=True for more details/Users/jakubgorniak/Desktop/SEM_7/SWSN/SWSN-project/.venv/lib/python3.13/site-packages/cbcbox/cbc_dist/bin/cbc"
+    }
+  ]
+}

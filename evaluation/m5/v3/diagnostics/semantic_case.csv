@@ -1,0 +1,13 @@
+level,matcher,source_column,target_column,role,stratum,is_ground_truth,name_sim,jaccard,semantic,value_sim,score,in_filtered_output,rank
+L0,NormalisedComa,product_category_name,product_category_name,portuguese_key,S1,True,1.0,0.8169014084507042,,0.8169014084507042,0.9084507042253521,True,1
+L0,NormalisedComa,product_category_name,product_category_name_english,english_category,S3,True,0.8571428571428571,0.04878048780487805,,0.04878048780487805,0.4529616724738676,True,2
+L0,NormalisedComa,product_category_name,category_distractor,distractor,,False,0.4,0.0,,0.0,0.2,True,3
+L0,SemanticComa,product_category_name,product_category_name,portuguese_key,S1,True,1.0,0.8169014084507042,0.9917637674056432,0.9917637674056432,0.9958818837028216,True,1
+L0,SemanticComa,product_category_name,product_category_name_english,english_category,S3,True,0.8571428571428571,0.04878048780487805,0.9092977515445525,0.9092977515445525,0.8832203043437048,True,2
+L0,SemanticComa,product_category_name,category_distractor,distractor,,False,0.4,0.0,0.8520354266746278,0.8520354266746278,0.6260177133373139,True,3
+cumulative L2,NormalisedComa,item_cat_title,product_category_name,portuguese_key,,False,0.3333333333333333,0.8055555555555556,,0.8055555555555556,0.5694444444444444,True,1
+cumulative L2,NormalisedComa,item_cat_title,category_distractor,distractor,,False,0.4,0.0,,0.0,0.2,True,2
+cumulative L2,NormalisedComa,item_cat_title,product_category_name_english,english_category,,False,0.2857142857142857,0.04838709677419355,,0.04838709677419355,0.16705069124423963,True,3
+cumulative L2,SemanticComa,item_cat_title,product_category_name,portuguese_key,,False,0.3333333333333333,0.8055555555555556,0.9904425600372267,0.9904425600372267,0.6618879466852801,True,1
+cumulative L2,SemanticComa,item_cat_title,category_distractor,distractor,,False,0.4,0.0,0.8518081074100039,0.8518081074100039,0.625904053705002,True,2
+cumulative L2,SemanticComa,item_cat_title,product_category_name_english,english_category,,False,0.2857142857142857,0.04838709677419355,0.9086689271730148,0.9086689271730148,0.5971916064436502,True,3

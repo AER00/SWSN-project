@@ -1,0 +1,43 @@
+{
+  "labels": 71,
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "commit_hash": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "shuffle_seed": 42,
+  "control": "mapping_destroyed",
+  "results": [
+    {
+      "method": "exact_normalised_equality",
+      "n": 71,
+      "top1": 0,
+      "top1_rate": 0.0,
+      "recall_at_3": 0,
+      "recall_at_3_rate": 0.0,
+      "mrr": 0.0024458206314625602,
+      "ties_at_top": 0,
+      "misses": 64
+    },
+    {
+      "method": "rapidfuzz_fuzz_ratio",
+      "n": 71,
+      "top1": 0,
+      "top1_rate": 0.0,
+      "recall_at_3": 2,
+      "recall_at_3_rate": 0.028169014084507043,
+      "mrr": 0.055801998655113205,
+      "ties_at_top": 2,
+      "misses": 0
+    },
+    {
+      "method": "multilingual_e5",
+      "n": 71,
+      "top1": 0,
+      "top1_rate": 0.0,
+      "recall_at_3": 3,
+      "recall_at_3_rate": 0.04225352112676056,
+      "mrr": 0.05906000522702981,
+      "ties_at_top": 0,
+      "misses": 0
+    }
+  ]
+}
