@@ -10,7 +10,8 @@ Download the [report PDF](../reports/m6/report.pdf), [PowerPoint with notes](../
 | 5 | Paweł | Use the three affected pairs to explain the numeric effect. Hand off to Laskowski for translation. |
 | 6 | Laskowski | Cover the two shuffle controls and the separate column-ranking case. Hand off to Górniak for limits. |
 | 7 | Górniak | Explain what changes when the analysis excludes cases with ambiguous source headers. Hand back to Ashley. |
-| 8–12 | Ashley and the team | Point to the clean rerun and use the appendix to route questions to the experiment owner. |
+| 8 | Ashley | Close on the numeric-cleanup result, the benchmark limits and the reproduced evidence. |
+| 9–12 | All presenters | Use the appendix for questions on denominators, controls, diagnostics and reproduction. |
 
 ## Backup answers
 
