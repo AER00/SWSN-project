@@ -29,7 +29,7 @@ from .benchmark import _oriented_pairs
 from .corrupt import Corrupted, apply_level, load_ladder
 from .probe import load_protocol
 from .registry import load_registry
-from .sampling import sample_pair
+from .sampling import sample_by_key, sample_pair
 from .schema_doc import SCHEMA_DIR, documented_correspondences, load_schema
 from .tables import load_table
 
@@ -213,7 +213,10 @@ def run(
             pair.b.table: load_table(pair.b.dataset, pair.b.table),
         }
         df_a, df_b = tables[pair.a.table], tables[pair.b.table]
-        if pair.join_key:
+        if pair.join_key and pair.pair_type.value == "p_split":
+            df_a = sample_by_key(df_a, pair.join_key[0], max_rows=max_rows, seed=seed)
+            df_b = sample_by_key(df_b, pair.join_key[1], max_rows=max_rows, seed=seed)
+        elif pair.join_key:
             df_a, df_b = sample_pair(
                 df_a, df_b, pair.join_key[0], pair.join_key[1], max_rows=max_rows, seed=seed
             )

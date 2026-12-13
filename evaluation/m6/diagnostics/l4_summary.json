@@ -1,0 +1,46 @@
+{
+  "overall": {
+    "n": 18,
+    "measurable": 12,
+    "below_threshold_l3": 9,
+    "below_threshold_l4": 9,
+    "newly_below_at_l4": 0,
+    "already_below_at_l3": 9,
+    "unmeasurable": 6,
+    "missing_after_l4": 6
+  },
+  "by_stratum": {
+    "S1": {
+      "n": 11,
+      "measurable": 7,
+      "below_threshold_l3": 4,
+      "below_threshold_l4": 4,
+      "newly_below_at_l4": 0,
+      "already_below_at_l3": 4,
+      "unmeasurable": 4,
+      "missing_after_l4": 4
+    },
+    "S2": {
+      "n": 6,
+      "measurable": 4,
+      "below_threshold_l3": 4,
+      "below_threshold_l4": 4,
+      "newly_below_at_l4": 0,
+      "already_below_at_l3": 4,
+      "unmeasurable": 2,
+      "missing_after_l4": 2
+    },
+    "S3": {
+      "n": 1,
+      "measurable": 1,
+      "below_threshold_l3": 1,
+      "below_threshold_l4": 1,
+      "newly_below_at_l4": 0,
+      "already_below_at_l3": 1,
+      "unmeasurable": 0,
+      "missing_after_l4": 0
+    }
+  },
+  "seed": 42,
+  "threshold": 0.5
+}

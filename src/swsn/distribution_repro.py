@@ -2,13 +2,7 @@
 
     python -m swsn.distribution_repro
 
-DistributionBased is not in the M5 paired grid because it raises on non-numeric cluster
-vertex names in this environment (docs/findings.md). Excluding a matcher silently would
-be a lie about the comparison, so it is run separately at L0 on every declared pair and
-the outcome — including the exact error — is written down.
-
-The output is a coverage table, not a result: a matcher that succeeds on three pairs
-cannot be compared with one that succeeds on twelve, and the denominator says so.
+Run it separately at L0 on every declared pair and record the coverage and exact errors.
 """
 
 from __future__ import annotations
@@ -76,6 +70,7 @@ def run(
             seed=seed,
             join_key=pair.join_key,
             cumulative=False,
+            independent_sampling=pair.pair_type.value == "p_split",
         )
         if frame.empty:
             continue

@@ -60,3 +60,31 @@ def test_audit_covers_every_l4_operator_and_the_additional_change():
     # than 50 distinct values and is left alone by design.
     categorical = [row for row in recode if row["column"] == "payment_type"]
     assert categorical and categorical[0]["changed_cells"] > 0
+
+
+def test_split_diagnostics_use_nonempty_independent_samples(monkeypatch, tmp_path):
+    from swsn import distribution_repro, l4audit
+
+    protocol = tmp_path / "protocol.yaml"
+    protocol.write_text("pairs: [instacart_prior__train]\n", encoding="utf-8")
+    keys = {"order_products__prior": [1, 2], "order_products__train": [3, 4]}
+
+    def load_split(dataset, table):
+        assert dataset == "instacart"
+        return pd.DataFrame({"order_id": keys[table], "product_id": [10, 20]})
+
+    original = l4audit.correspondence_rows
+    seen = []
+
+    def check_target(l3, l4, gt, target, threshold):
+        seen.extend(target["order_id"])
+        return original(l3, l4, gt, target, threshold)
+
+    monkeypatch.setattr(l4audit, "load_table", load_split)
+    monkeypatch.setattr(l4audit, "correspondence_rows", check_target)
+    monkeypatch.setattr(distribution_repro, "load_table", load_split)
+    l4audit.run(protocol_path=protocol, out=tmp_path)
+    result = distribution_repro.run(protocol_path=protocol, out=tmp_path)
+    assert seen == [3, 4]
+    assert result.iloc[0]["n_rows_b"] == 2
+    assert result.iloc[0]["sampling"] == "independent_keys"
