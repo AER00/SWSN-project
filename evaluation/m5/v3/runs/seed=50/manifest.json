@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-12-13T21:10:23+00:00",
+  "command": [
+    "/Users/jakubgorniak/Desktop/SEM_7/SWSN/SWSN-project/.venv/bin/python",
+    "/Users/jakubgorniak/Desktop/SEM_7/SWSN/SWSN-project/src/swsn/m5.py",
+    "--out",
+    "evaluation/m5/v3",
+    "grid"
+  ],
+  "python": "3.13.15",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "seed": 50,
+  "modes": [
+    "attribution",
+    "cumulative"
+  ],
+  "protocol_version": 3,
+  "code": {
+    "commit": "cc33f4fb68ba230d4778b0f86e04e6faa01534b0",
+    "dirty": false
+  },
+  "outputs": [
+    "predictions_attribution.csv",
+    "predictions_cumulative.csv",
+    "results_attribution.csv",
+    "results_cumulative.csv"
+  ],
+  "inputs_sha256": {
+    "protocol": "cd789768fde2d5df44ee23e623f5af288cfa44d32a702a74bfaef72efd6abfca",
+    "registry": "d39af8dac461928951057b35af524405ae60ea0558cc26626e1d6f10a7a4d889",
+    "ladder": "9429a9b0bfb71509be83d483ba7af2e9195f05a880123b0c6f38c066abf1f0d3",
+    "uv_lock": "a2895a1e4fa989f029ded25d5e1afa968498249b46b17efcb6a6d9f8d19db725"
+  },
+  "packages": {
+    "valentine": "1.1.0",
+    "pandas": "3.1.0",
+    "rapidfuzz": "3.14.6",
+    "pyyaml": "6.0.3"
+  },
+  "datasets": {
+    "olist": {
+      "version": "2",
+      "files": {
+        "olist_customers_dataset.csv": "983a422239e1712ded753b3bf9ecf47dc73f144d306029dcfa99e70a226883d2",
+        "olist_geolocation_dataset.csv": "b514f6fc991b9566aeba02aa5d67e2c3630f034b60a0e05aa0d082a3b66d88d6",
+        "olist_order_items_dataset.csv": "0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279",
+        "olist_order_payments_dataset.csv": "4f713964f2815dbbaa40b9488268c55aac3627bfce5aa96cf58d1f3616de3cc0",
+        "olist_order_reviews_dataset.csv": "012b61c7593e34f51fa614efdf802b9c7056ce6aae5307ddb93236e7cfc797d7",
+        "olist_orders_dataset.csv": "8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf",
+        "olist_products_dataset.csv": "3e6569628a17fbc75fd206ee357b59e20364b9afa90f5b6cd5b4d624c58aa9cc",
+        "olist_sellers_dataset.csv": "1f643d2b950373b85735e7794b20986f528d7a000432e7c6f9bcbb44d0846a0e",
+        "product_category_name_translation.csv": "a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278"
+      }
+    },
+    "instacart": {
+      "version": "1",
+      "files": {
+        "aisles.csv": "2c5f4677761907d3a3ca01edd2d2abe67c147cc60e4905e68736d5f9f3046067",
+        "departments.csv": "e6829cea3da95ec22eeb4e0294094a68b929f3bcfda48fdd7d1e33403110fc43",
+        "order_products__prior.csv": "27b59dc9cf0d485f55e64e0bc9c5d6fb077ae167f8dfeab9246a03b5b0186359",
+        "order_products__train.csv": "d27c4034883051c85e37c2cb0379fecbbeccad932970e171461aa99f18f75aea",
+        "orders.csv": "92a60ced67ac33bd82271f66ff9675374f69482d17a0e1442ba42caa8b3bff89",
+        "products.csv": "abc61fdd748003d280ae49cc5d71b65380805ab1ca55dba96fd9a49295ea78b9"
+      }
+    }
+  }
+}

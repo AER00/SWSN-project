@@ -1,0 +1,13 @@
+pair_id,seeds,sampling,n_rows_a_min,n_rows_a_max,n_rows_b_min,n_rows_b_max,n_target_columns,n_gt,n_traps
+instacart_orders__prior,10,join_key,5000,5000,46196,48826,4,1,1
+instacart_prior__train,10,independent_keys,49850,50920,51948,53601,4,2,0
+instacart_products__aisles,10,join_key,49688,49688,134,134,2,1,1
+instacart_products__departments,10,join_key,49688,49688,21,21,2,1,0
+olist_customers__geolocation,10,join_key,32552,33984,317236,330536,5,3,0
+olist_customers__sellers,10,head,5000,5000,3095,3095,4,3,0
+olist_items__products,10,join_key,16544,18579,5000,5000,9,1,0
+olist_items__sellers,10,join_key,112650,112650,3095,3095,4,1,0
+olist_orders__customers,10,join_key,5000,5000,5000,5000,5,1,1
+olist_orders__items,10,join_key,5000,5000,5628,5712,7,1,0
+olist_orders__payments,10,join_key,5000,5000,5189,5286,5,1,0
+olist_products__translation,10,head,5000,5000,71,71,2,2,0
