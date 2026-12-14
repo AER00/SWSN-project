@@ -1,4 +1,4 @@
-.PHONY: setup nltk data eda probe test report lint all clean m5-grid m5-summary m5-diagnostics
+.PHONY: setup nltk data eda probe test lint all clean
 
 PY := uv run python
 OFFLINE ?= 0
@@ -29,25 +29,6 @@ bench:
 figures: bench
 	$(PY) -m swsn.figures
 
-# M5: ten seeds, eight matcher configurations, two ladder modes, resumable per seed.
-# Protocol v3 writes to evaluation/m5/v3 (see evaluation/m5/protocol.yaml).
-m5-grid:
-	$(PY) -m swsn.m5 grid
-
-m5-summary:
-	$(PY) -m swsn.m5 verify
-	$(PY) -m swsn.m5 parity
-	$(PY) -m swsn.m5 summarize
-	$(PY) -m swsn.m5_report
-	$(PY) -m swsn.m5_deck
-
-# The two diagnostics that do not belong in the paired grid.
-m5-diagnostics:
-	$(PY) -m swsn.l4audit
-	$(PY) -m swsn.distribution_repro
-	uv run --extra embedding python -m swsn.translation
-	uv run --extra embedding python -m swsn.semantic_case
-
 # G1-G5 gate over datasets that have data and a transcribed schema (C-doc only) -> evaluation/triage.json
 triage:
 	$(PY) -m swsn.triage
@@ -60,9 +41,6 @@ test:
 
 lint:
 	uv run ruff check src tests
-
-report:
-	@echo "Build reports/milestone2-eda.tex with your LaTeX toolchain; figures live in reports/figures/"
 
 all: setup data triage bench figures test eda
 

@@ -82,17 +82,12 @@ The [M5 headline ledger](../evaluation/m5/v3/headline_evidence.csv) includes exa
 - [PowerPoint with speaker notes](../reports/m6/deck.pptx) and [offline slide PDF](../reports/m6/deck.pdf)
 - [Defence notes, handoffs and fallback](m6-defence.md)
 
-Regenerate the two plots and decks from the reconciled run. Use Chrome with a temporary profile to print the editable report and generated slide HTML to their respective PDFs.
+Update the PowerPoint from the reconciled results and export it as the offline slide PDF. Use Chrome with a temporary profile to print the editable report to PDF.
 
 ```bash
-uv run --locked python -m swsn.m6_deck --results "$m6_results" \
-  --print-source "$m6_results/slides.html"
 chrome --headless --disable-gpu --user-data-dir="$m6_results/chrome" \
   --no-pdf-header-footer --print-to-pdf="$PWD/reports/m6/report.pdf" \
   "file://$PWD/reports/m6/report.html"
-chrome --headless --disable-gpu --user-data-dir="$m6_results/chrome" \
-  --no-pdf-header-footer --print-to-pdf="$PWD/reports/m6/deck.pdf" \
-  "file://$m6_results/slides.html"
 ```
 
 Replace `chrome` with the installed Chrome or Chromium executable. Verify the review evidence in [#22](https://github.com/AER00/SWSN-project/issues/22), [#33](https://github.com/AER00/SWSN-project/issues/33), [#23](https://github.com/AER00/SWSN-project/issues/23) and [#24](https://github.com/AER00/SWSN-project/issues/24). Record the rehearsal in [#25](https://github.com/AER00/SWSN-project/issues/25), receipt in [#26](https://github.com/AER00/SWSN-project/issues/26) and defence package in [#27](https://github.com/AER00/SWSN-project/issues/27).

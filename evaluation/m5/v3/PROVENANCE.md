@@ -1,7 +1,7 @@
 # M5 protocol v3 — result provenance
 
-This directory holds the corrected M5 grid required by the
-[M5 finish plan](../../../docs/M5-finish-plan.md). It replaces the v2 release candidate as the
+This directory holds the [corrected M5 grid](../../../docs/m5.md#correction-protocol-v3).
+It replaces the v2 release candidate as the
 source of every M5 number in the report, deck and `docs/m5.md`. The v2 release-candidate
 manifests are preserved unchanged in [`../release_candidate/`](../release_candidate/).
 
@@ -22,7 +22,7 @@ uv run --locked python -m swsn.m5 --out evaluation/m5/v3 grid
 uv run --locked python -m swsn.m5 --out evaluation/m5/v3 verify
 uv run --locked python -m swsn.m5 --out evaluation/m5/v3 parity
 uv run --locked python -m swsn.m5 --out evaluation/m5/v3 summarize
-uv run --locked python -m swsn.m5_report && uv run --locked python -m swsn.m5_deck
+uv run --locked python -m swsn.m5_report
 ```
 
 ## Outcome

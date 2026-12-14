@@ -29,7 +29,6 @@ This is our SWSN 2026/27 course project. We use [Olist](https://www.kaggle.com/d
 - [Report draft (PDF)](reports/milestone5-report.pdf) and its [editable source](reports/milestone5-report.html).
 - [M5 presentation (PowerPoint)](reports/M5%20%C2%B7%20Valentine%20on%20messy%20Kaggle%20tables.pptx) and [presenter notes](docs/m5-presentation.md).
 - [Repeated-seed benchmark and Portuguese–English retrieval](docs/m5.md) explains the ten-seed design, the paired comparison rules, and the translation experiment.
-- [M5 finish plan](docs/M5-finish-plan.md) records the no-cleanup COMA-equivalence correction (done) and the remaining review/submission gates.
 - [M5 protocol](evaluation/m5/protocol.yaml) — v3; [v2](evaluation/m5/protocol_v2.yaml) is preserved. v3 changes only the all-cleanup-off control, which now reproduces Valentine COMA ([parity check](evaluation/m5/v3/coma_parity_check.csv)).
 - [v3 evidence and provenance](evaluation/m5/v3/PROVENANCE.md) — grid check, summaries, diagnostics and an [index of every reported number](evaluation/m5/v3/headline_evidence.csv).
 - [Isolated corrected pilot](evaluation/m5/pilot_v2) covers three pairs at seed 42 in both modes.
