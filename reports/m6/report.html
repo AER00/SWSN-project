@@ -162,6 +162,15 @@ misses. The order-invariance control permutes both vocabularies and preserves ea
 The mapping-destroyed control independently permutes the vocabularies and scores against
 the label at the corresponding shuffled row. Both controls use seed 42.
 </p>
+<p>
+The separate Olist column-ranking diagnostic compares NormalisedComa with SemanticComa.
+When both columns have 1–100 distinct normalised values, SemanticComa embeds the values
+with multilingual E5 and averages the best cosine matches in both directions. It uses
+the higher of this average and Jaccard overlap as the value score. Other column pairs
+use Jaccard overlap. Both variants use the same header score, equal weights and median
+positive-score filter. <a href="#matcher-flow">Figure 3</a> compares their scoring and
+selection with Valentine COMA.
+</p>
 
 <h2><span class="n">5</span>Evaluation strategy</h2>
 <p>
@@ -325,6 +334,13 @@ audit, where the 18 correspondence rows and the operator totals reproduce the ar
   Olist customers/sellers two thirds-points and the prior/train split control three
   half-points of mixed sign. The COMA-parity control is not shown: it is not a cleanup
   ablation (Table 2 reports it with the COMA comparison).</figcaption>
+</figure>
+
+<figure id="matcher-flow">
+  <img src="../figures/coma-matcher-flow.png" alt="Column-matching flowchart for Valentine COMA, NormalisedComa and SemanticComa">
+  <figcaption><strong>Figure 3.</strong> Column-pair scoring and candidate selection
+  for Valentine COMA and NormalisedComa in the benchmark, and for SemanticComa in the
+  separate Olist Portuguese–English diagnostic.</figcaption>
 </figure>
 
 <table>
